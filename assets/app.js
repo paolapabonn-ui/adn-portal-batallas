@@ -246,15 +246,74 @@
         : '<option value="">' + (state.miNivel ? "No hay batallas con cupo para tu nivel por ahora" : "No hay batallas con cupo por ahora") + "</option>";
       if (prev && sel.querySelector('option[value="' + prev.replace(/"/g, "") + '"]')) sel.value = prev;
     }
-    var dia = document.getElementById("q-dia");
-    if (dia) {
-      var t = todayStr(), opts = '<option value="">Cualquier día</option>';
-      for (var k = 0; k < 7; k++) {
-        var f = addDays(t, k), di = dayInfo(f);
-        opts += '<option value="' + f + '">' + (k === 0 ? "Hoy" : k === 1 ? "Mañana" : DIAS[di.dow].charAt(0) + DIAS[di.dow].slice(1).toLowerCase()) + " " + di.num + "</option>";
-      }
-      dia.innerHTML = opts;
+    if (dp.open) renderDatePop();
+  }
+
+  // ---------- selector de día (calendario de mes) ----------
+  var MESES_LARGO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var dp = { open: false, month: null };
+  function diaLabel(f) {
+    if (!f) return "Cualquier día";
+    var t = todayStr(), di = dayInfo(f);
+    var pre = f === t ? "Hoy" : f === addDays(t, 1) ? "Mañana" : DIAS[di.dow].charAt(0) + DIAS[di.dow].slice(1).toLowerCase();
+    return pre + " " + di.num + " de " + MESES_LARGO[new Date(f + "T00:00:00Z").getUTCMonth()];
+  }
+  function setDia(f) {
+    document.getElementById("q-dia").value = f;
+    document.getElementById("q-dia-label").textContent = diaLabel(f);
+  }
+  function renderDatePop() {
+    var pop = document.getElementById("datepop"); if (!pop) return;
+    var t = todayStr(), sel = document.getElementById("q-dia").value;
+    if (!dp.month) dp.month = (sel || t).slice(0, 7);
+    var first = dp.month + "-01", d0 = new Date(first + "T00:00:00Z");
+    var y = d0.getUTCFullYear(), m = d0.getUTCMonth();
+    var days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    var lead = (d0.getUTCDay() + 6) % 7;
+    var has = {};
+    state.all.forEach(function (b) { if (b.estado !== "cancelada" && b.estado !== "terminada") has[b.fecha] = (has[b.fecha] || 0) + 1; });
+    var canPrev = dp.month > t.slice(0, 7);
+    var html = '<div class="datepop-head"><button type="button" data-dp="prev" aria-label="Mes anterior"' + (canPrev ? "" : " disabled") + '><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+      "<b>" + MESES_LARGO[m] + " " + y + "</b>" +
+      '<button type="button" data-dp="next" aria-label="Mes siguiente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
+      '<div class="dp-grid">' + ["L", "M", "M", "J", "V", "S", "D"].map(function (w) { return '<span class="wd" aria-hidden="true">' + w + "</span>"; }).join("");
+    for (var k = 0; k < lead; k++) html += "<span></span>";
+    for (var n = 1; n <= days; n++) {
+      var f = dp.month + "-" + (n < 10 ? "0" + n : n);
+      var cls = "dp-day" + (f === t ? " today" : "") + (f === sel ? " sel" : "") + (has[f] ? " has" : "");
+      var lbl = diaLabel(f) + (has[f] ? ", " + has[f] + (has[f] === 1 ? " batalla" : " batallas") : ", sin batallas");
+      html += '<button type="button" class="' + cls + '" data-dp-day="' + f + '" aria-label="' + esc(lbl) + '"' + (f < t ? " disabled" : "") + (f === sel ? ' aria-pressed="true"' : "") + ">" + n + "</button>";
     }
+    html += '</div><div class="dp-legend"><i aria-hidden="true"></i>Días con batallas</div>' +
+      '<div class="dp-foot"><button type="button" data-dp="any">Cualquier día</button><button type="button" class="dp-hoy" data-dp="today">Hoy</button></div>';
+    pop.innerHTML = html;
+  }
+  function openDatePop(on) {
+    var pop = document.getElementById("datepop"), btn = document.getElementById("q-dia-btn");
+    if (!pop) return;
+    dp.open = on; pop.hidden = !on; btn.setAttribute("aria-expanded", on ? "true" : "false");
+    if (on) { dp.month = null; renderDatePop(); var f = pop.querySelector(".dp-day.sel") || pop.querySelector(".dp-day.today") || pop.querySelector(".dp-day:not(:disabled)"); if (f) f.focus(); }
+  }
+  function setupDatePop() {
+    var btn = document.getElementById("q-dia-btn"), pop = document.getElementById("datepop");
+    if (!btn) return;
+    btn.addEventListener("click", function () { openDatePop(!dp.open); });
+    pop.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-dp],[data-dp-day]"); if (!t || t.disabled) return;
+      var a = t.getAttribute("data-dp");
+      if (a === "prev" || a === "next") {
+        var d = new Date(dp.month + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + (a === "next" ? 1 : -1));
+        dp.month = ymd(d).slice(0, 7); renderDatePop(); return;
+      }
+      setDia(a === "any" ? "" : a === "today" ? todayStr() : t.getAttribute("data-dp-day"));
+      openDatePop(false); btn.focus();
+    });
+    document.addEventListener("click", function (e) {
+      if (dp.open && !e.target.closest(".date-field")) openDatePop(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (dp.open && e.key === "Escape") { openDatePop(false); btn.focus(); }
+    });
   }
 
   function renderLevelChips() {
@@ -413,7 +472,7 @@
     for (var k = 0; k < z.length; k++) z[k].textContent = CFG.ZONA_NOMBRE || "";
     var demo = document.getElementById("demo-banner");
     if (demo) demo.hidden = !DEMO;
-    setupHome(); setupForm(); setupCalendar();
+    setupHome(); setupForm(); setupCalendar(); setupDatePop();
     refresh();
     setInterval(refresh, 60000);
   });
