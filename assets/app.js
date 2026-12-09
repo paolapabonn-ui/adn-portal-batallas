@@ -59,6 +59,21 @@
       potenciadores: String(b.potenciadores || "").trim().toLowerCase()
     };
   }
+  function ttUser(u) { u = String(u || "").trim().replace(/^@/, ""); return /^[A-Za-z0-9._]{2,30}$/.test(u) ? u : ""; }
+  function ttProfile(u) { var x = ttUser(u); return x ? "https://www.tiktok.com/@" + x : ""; }
+  function ttLive(b) {
+    if (b.link && /^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\/.+/i.test(b.link)) return b.link;
+    var x = ttUser(b.creador1); return x ? "https://www.tiktok.com/@" + x + "/live" : "";
+  }
+  function avatarLink(u, inner) {
+    var href = ttProfile(u);
+    return href ? '<a class="av-link" href="' + href + '" target="_blank" rel="noopener" aria-label="Perfil de ' + esc(u) + ' en TikTok">' + inner + "</a>" : inner;
+  }
+  function userLink(u, cls) {
+    var href = ttProfile(u);
+    return href ? '<a class="tt ' + (cls || "") + '" href="' + href + '" target="_blank" rel="noopener" title="Ver perfil de ' + esc(u) + ' en TikTok">' + esc(u) + "</a>" : esc(u);
+  }
+  var TT_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.3v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.5a6 6 0 0 0-.8-.1 5.9 5.9 0 1 0 5.9 5.9V9a7.6 7.6 0 0 0 4.4 1.4V7.1a4.3 4.3 0 0 1-3.3-1.3z"/></svg>';
   function isOpen(b) { return b.estado === "abierta" && !b.creador2; }
 
   // ---------- datos de ejemplo (modo demo) ----------
@@ -132,15 +147,16 @@
       ? "<small>EN VIVO</small><b>YA</b><span>desde " + hora12(b.hora) + "</span>"
       : "<small>" + esc(label(b)) + "</small><b>" + dayInfo(b.fecha).num + " " + dayInfo(b.fecha).mes + "</b><span>" + hora12(b.hora) + "</span>";
     var right = b.creador2
-      ? '<div class="avatar lg red">' + esc(initials(b.creador2)) + '</div><span>' + esc(b.creador2) + "</span>"
+      ? avatarLink(b.creador2, '<div class="avatar lg red">' + esc(initials(b.creador2)) + "</div>") + "<span>" + userLink(b.creador2) + "</span>"
       : '<div class="avatar lg open" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span>Tu lugar</span>';
+    var liveUrl = ttLive(b);
+    var verVivo = liveUrl ? '<a class="btn btn-yellow" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + TT_ICON + " Ver en vivo</a>" : "";
     var others = live.length > 1 ? '<a class="btn btn-ghost" href="#batallas" data-filter-go="en_vivo">Otras en vivo (' + (live.length - 1) + ")</a>" : '<a class="btn btn-ghost" href="#batallas">Más batallas</a>';
-    var main = isLive
-      ? (b.link ? '<a class="btn btn-yellow" href="' + esc(b.link) + '" target="_blank" rel="noopener">Ver en TikTok LIVE</a>' : '<span class="btn btn-yellow">En vivo en TikTok</span>')
-      : (isOpen(b) ? '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>' : '<a class="btn btn-yellow" href="calendario.html">Ver en el calendario</a>');
+    var main = verVivo;
+    if (isOpen(b)) { main = '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>'; others = verVivo.replace("btn-yellow", "btn-ghost") || others; }
     box.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag ' + (isLive ? "tag-red tag-dot" : "tag-yellow") + '">' + (isLive ? "BATALLA EN VIVO" : "PRÓXIMA BATALLA") + "</span>" + nivelTag(b, "on-dark") + "</div>" +
-      '<div class="vs-row"><div class="fighter"><div class="avatar lg blue">' + esc(initials(b.creador1)) + "</div><span>" + esc(b.creador1) + "</span></div>" +
+      '<div class="vs-row"><div class="fighter">' + avatarLink(b.creador1, '<div class="avatar lg blue">' + esc(initials(b.creador1)) + "</div>") + "<span>" + userLink(b.creador1) + "</span></div>" +
       '<div class="vs-mark"><svg aria-hidden="true" width="80" height="120" viewBox="0 0 80 120"><path d="M48 2 L12 66 H36 L26 118 L70 46 H44 Z" fill="#E1262D"/></svg><b>VS</b></div>' +
       '<div class="fighter">' + right + "</div></div>" +
       (isLive ? '<div class="info-strip" id="hero-time"></div>' : '<div class="timer" id="hero-time"></div>') +
@@ -171,10 +187,11 @@
       ? '<div class="avatar red">' + esc(initials(b.creador2)) + "</div>"
       : '<div class="avatar open" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>';
     var foot;
-    if (live) foot = '<span class="pill pill-red">Pasando ahora</span>' + (b.link ? '<a class="btn btn-navy" href="' + esc(b.link) + '" target="_blank" rel="noopener">Ver en vivo ' + ARROW + "</a>" : "");
+    var lv = ttLive(b);
+    if (live) foot = '<span class="pill pill-red">Pasando ahora</span>' + (lv ? '<a class="btn btn-navy" href="' + esc(lv) + '" target="_blank" rel="noopener">' + TT_ICON + " Ver en vivo</a>" : "");
     else if (open) foot = '<span class="pill pill-yellow">1 cupo libre</span><a class="btn btn-red" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme ' + ARROW + "</a>";
-    else if (b.estado === "por_confirmar") foot = '<span class="pill pill-gray">Por confirmar</span><a class="btn btn-outline" href="calendario.html">Calendario</a>';
-    else foot = '<span class="pill pill-green">Confirmada</span><a class="btn btn-outline" href="calendario.html">Calendario</a>';
+    else if (b.estado === "por_confirmar") foot = '<span class="pill pill-gray">Por confirmar</span>' + (lv ? '<a class="btn btn-outline" href="' + esc(lv) + '" target="_blank" rel="noopener">' + TT_ICON + " Ver en vivo</a>" : "");
+    else foot = '<span class="pill pill-green">Confirmada</span>' + (lv ? '<a class="btn btn-outline" href="' + esc(lv) + '" target="_blank" rel="noopener">' + TT_ICON + " Ver en vivo</a>" : "");
     return '<article class="bcard">' +
       '<div class="bcard-top">' +
       '<div class="bcard-tags">' + (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") + nivelTag(b, "on-dark") +
@@ -182,7 +199,7 @@
       '<div class="vs-row"><div class="avatar blue">' + esc(initials(b.creador1)) + '</div><span class="vs-word">VS</span>' + right + "</div>" +
       '<svg class="wave" aria-hidden="true" viewBox="0 0 340 16" preserveAspectRatio="none"><path d="M0 16 V10 Q 21 0 42 10 Q 63 0 85 10 Q 106 0 127 10 Q 148 0 170 10 Q 191 0 212 10 Q 233 0 255 10 Q 276 0 297 10 Q 318 0 340 10 V16 Z" fill="#fff"/></svg></div>' +
       '<div class="date-stamp"><b>' + di.num + "</b><small>" + di.mes + "</small><span>" + hora12(b.hora) + "</span></div>" +
-      '<div class="bcard-body"><div class="names"><b>' + esc(b.creador1) + "</b><span>vs " + esc(b.creador2 || "Tu lugar") + "</span></div>" +
+      '<div class="bcard-body"><div class="names"><b>' + userLink(b.creador1) + "</b><span>vs " + (b.creador2 ? userLink(b.creador2) : "Tu lugar") + "</span></div>" +
       '<div class="divider"></div><div class="bcard-foot">' + foot + "</div></div></article>";
   }
 
@@ -319,13 +336,12 @@
   }
 
   function fillNivelSelect() {
-    var s = document.getElementById("f-nivel-sel");
-    if (!s) return;
-    var prev = s.value;
-    s.innerHTML = '<option value="">Elige tu nivel…</option>' + state.niveles.map(function (n) {
-      return '<option value="' + n.nivel + '">' + esc(n.nombre) + "</option>";
+    var box = document.getElementById("f-nivel-chips"), s = document.getElementById("f-nivel-sel");
+    if (!box || !s) return;
+    box.innerHTML = state.niveles.map(function (n) {
+      var m = /^nivel\s*(\d+)$/i.exec(n.nombre || ""), txt = m ? m[1] : n.nombre;
+      return '<button type="button" data-lv="' + n.nivel + '" aria-pressed="' + (s.value === String(n.nivel)) + '" aria-label="' + esc(n.nombre) + '">' + esc(txt) + "</button>";
     }).join("");
-    if (prev) s.value = prev;
   }
 
   function renderLevelChips() {
@@ -351,7 +367,7 @@
       var sel = document.getElementById("f-nivel-sel");
       if (nivel) {
         state.miNivel = nivel; state.nivelRegistrado = nivel;
-        if (sel) sel.value = String(nivel);
+        if (sel) { sel.value = String(nivel); fillNivelSelect(); }
         out.className = "lvl-info ok";
         out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(nivel)) + "</b>. Te mostramos solo batallas de tu nivel.";
       } else {
@@ -383,6 +399,19 @@
     }
     var fechaIn = document.getElementById("f-fecha");
     if (fechaIn) { fechaIn.min = todayStr(); fechaIn.max = addDays(todayStr(), 60); }
+    var chips = document.getElementById("f-nivel-chips");
+    if (chips) chips.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-lv]"); if (!b) return;
+      form.nivel.value = b.getAttribute("data-lv"); fillNivelSelect();
+      form.nivel.dispatchEvent(new Event("change"));
+    });
+    var potBtn = document.getElementById("f-pot");
+    function setPot(on) {
+      potBtn.setAttribute("aria-checked", on ? "true" : "false");
+      form.potenciadores.value = on ? "con" : "sin";
+      document.getElementById("f-pot-txt").textContent = on ? "⚡ Con potenciadores" : "Sin potenciadores";
+    }
+    if (potBtn) potBtn.addEventListener("click", function () { setPot(potBtn.getAttribute("aria-checked") !== "true"); });
     function modo() { return (form.querySelector("input[name=modo]:checked") || {}).value || "unirme"; }
     form.querySelectorAll("input[name=modo]").forEach(function (r) {
       r.addEventListener("change", function () {
@@ -410,33 +439,82 @@
       lookupTimer = setTimeout(function () { lookupNivel(v); }, 600);
     });
     function show(text, ok) { msg.hidden = false; msg.className = "msg " + (ok ? "ok" : "err"); msg.textContent = text; }
+    // ---- pasos ----
+    var step = 1, maxStep = 3;
+    function vals() {
+      var u = form.usuario.value.trim(); if (u && u[0] !== "@") u = "@" + u;
+      return { id: form.batalla.value, usuario: u, wa: form.whatsapp.value.trim(), link: form.link.value.trim(),
+        nivel: parseInt(form.nivel.value, 10) || 0, pot: form.potenciadores.value === "con" ? "con" : "sin",
+        m: modo(), fecha: form.fecha ? form.fecha.value : "", hora: form.hora ? form.hora.value : "" };
+    }
+    function check(n) {
+      var v = vals();
+      if (n === 1) {
+        if (!/^@[A-Za-z0-9._]{2,30}$/.test(v.usuario)) return "Escribe tu usuario de TikTok, por ejemplo @tuusuario.";
+        if (v.wa.replace(/\D/g, "").length < 8) return "Escribe un número de WhatsApp válido, con código de país.";
+        if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(v.link)) return "Pega el link de tu perfil de TikTok, por ejemplo https://www.tiktok.com/@tuusuario.";
+      }
+      if (n === 2) {
+        if (!v.nivel) return "Elige tu nivel.";
+        if (state.nivelRegistrado && v.nivel !== state.nivelRegistrado) return "Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.";
+        if (v.m === "unirme" && !v.id) return "Elige una batalla con cupo de tu nivel, o cambia a «Proponer fecha y hora».";
+        if (v.m === "nueva") {
+          if (!v.fecha || v.fecha < todayStr()) return "Elige una fecha de hoy en adelante.";
+          if (!v.hora) return "Elige la hora de la batalla.";
+          if (v.fecha === todayStr() && startOf({ fecha: v.fecha, hora: v.hora }) < new Date()) return "Esa hora ya pasó. Elige una hora más tarde.";
+        }
+      }
+      if (n === 3 && !form.acepto.checked) return "Debes aceptar las Normativas de TikTok LIVE para inscribirte.";
+      return "";
+    }
+    function summary() {
+      var v = vals(), b = state.all.filter(function (x) { return x.id === v.id; })[0], cuando;
+      if (v.m === "nueva") cuando = "Propuesta: <b>" + esc(DIAS[dayInfo(v.fecha).dow].charAt(0) + DIAS[dayInfo(v.fecha).dow].slice(1).toLowerCase() + " " + dayInfo(v.fecha).num + " " + dayInfo(v.fecha).mes.toLowerCase() + " · " + hora12(v.hora)) + "</b>";
+      else cuando = "Batalla: <b>" + (b ? esc(DIAS_CORTO[dayInfo(b.fecha).dow] + " " + dayInfo(b.fecha).num + " " + dayInfo(b.fecha).mes.toLowerCase() + " · " + hora12(b.hora) + " vs " + b.creador1) : "") + "</b>";
+      document.getElementById("f-summary").innerHTML =
+        "<b>" + esc(v.usuario) + "</b> · " + esc(nivelNombre(v.nivel)) + " · " + (v.pot === "con" ? "⚡ Con potenciadores" : "Sin potenciadores") + "<br>" +
+        cuando + "<br>WhatsApp: " + esc(v.wa);
+    }
+    function go(n) {
+      step = n; msg.hidden = true;
+      form.querySelectorAll(".wz").forEach(function (w) { w.hidden = +w.getAttribute("data-step") !== step; });
+      form.querySelectorAll(".wz-steps li").forEach(function (li) { var d = +li.getAttribute("data-d"); li.className = d === step ? "on" : d < step ? "ok" : ""; });
+      document.getElementById("wz-back").hidden = step === 1;
+      document.getElementById("wz-next").hidden = step === maxStep;
+      document.getElementById("wz-send").hidden = step !== maxStep;
+      if (step === 3) summary();
+      var f = form.querySelector('.wz[data-step="' + step + '"] input:not([type=hidden]), .wz[data-step="' + step + '"] button');
+      if (f && step > 1) f.focus({ preventScroll: true });
+    }
+    document.getElementById("wz-next").addEventListener("click", function () {
+      var e = check(step); if (e) return show(e, false);
+      if (step === 1) lookupNivel(form.usuario.value);
+      go(step + 1);
+    });
+    document.getElementById("wz-back").addEventListener("click", function () { go(step - 1); });
+    form.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && step < maxStep && e.target.tagName === "INPUT") { e.preventDefault(); document.getElementById("wz-next").click(); }
+    });
+    var goToStep2 = function () { if (step !== 2) go(2); };
+    window.ADNFormStep2 = goToStep2;
+
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      var id = form.batalla.value, usuario = form.usuario.value.trim(), wa = form.whatsapp.value.trim();
-      var link = form.link.value.trim(), nivel = parseInt(form.nivel.value, 10) || 0;
-      var pot = (form.querySelector("input[name=potenciadores]:checked") || {}).value || "";
-      var m = modo(), fecha = form.fecha ? form.fecha.value : "", hora = form.hora ? form.hora.value : "";
-      if (!/^@?[A-Za-z0-9._]{2,30}$/.test(usuario)) return show("Escribe tu usuario de TikTok, por ejemplo @tuusuario.", false);
-      if (wa.replace(/\D/g, "").length < 8) return show("Escribe un número de WhatsApp válido, con código de país.", false);
-      if (!pot) return show("Indica si la batalla es con o sin potenciadores.", false);
-      if (!form.acepto.checked) return show("Debes aceptar las Normativas de TikTok LIVE para inscribirte.", false);
-      if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(link)) return show("Pega el link de tu perfil de TikTok, por ejemplo https://www.tiktok.com/@tuusuario.", false);
-      if (!nivel) return show("Elige tu nivel.", false);
-      if (state.nivelRegistrado && nivel !== state.nivelRegistrado) return show("Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.", false);
-      if (m === "unirme" && !id) return show("Elige una batalla con cupo de tu nivel, o cambia a «Proponer fecha y hora».", false);
-      if (m === "nueva") {
-        if (!fecha || fecha < todayStr()) return show("Elige una fecha de hoy en adelante.", false);
-        if (!hora) return show("Elige la hora de la batalla.", false);
-        if (fecha === todayStr() && startOf({ fecha: fecha, hora: hora }) < new Date()) return show("Esa hora ya pasó. Elige una hora más tarde.", false);
-      }
-      if (usuario[0] !== "@") usuario = "@" + usuario;
+      for (var n = 1; n <= 3; n++) { var er = check(n); if (er) { if (n !== step) go(n); return show(er, false); } }
+      var v = vals(), m = v.m, fecha = v.fecha, hora = v.hora;
       if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
-      var btn = form.querySelector("button[type=submit]");
+      var btn = document.getElementById("wz-send");
       btn.disabled = true; btn.textContent = "Enviando…";
-      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", modo: m, id: m === "unirme" ? id : "", fecha: fecha, hora: hora, usuario: usuario, whatsapp: wa, link: link, nivel: nivel, potenciadores: pot }) })
+      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", modo: m, id: m === "unirme" ? v.id : "", fecha: fecha, hora: hora, usuario: v.usuario, whatsapp: v.wa, link: v.link, nivel: v.nivel, potenciadores: v.pot }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j.ok) { show(m === "nueva" ? "¡Listo! Enviamos tu propuesta para el " + dayInfo(fecha).num + " " + dayInfo(fecha).mes.toLowerCase() + " a las " + hora12(hora) + ". ADN la revisa, la publica para que se una alguien de tu nivel y te avisa por WhatsApp." : "¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true; fillSelects(); return refresh(); }
+          if (j.ok) {
+            var okMsg = m === "nueva" ? "¡Listo! Enviamos tu propuesta para el " + dayInfo(fecha).num + " " + dayInfo(fecha).mes.toLowerCase() + " a las " + hora12(hora) + ". ADN la revisa, la publica para que se una alguien de tu nivel y te avisa por WhatsApp." : "¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.";
+            form.reset(); setPot(false); form.nivel.value = ""; fillNivelSelect();
+            document.getElementById("modo-unirme").hidden = false; document.getElementById("modo-nueva").hidden = true;
+            state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true;
+            go(1); show(okMsg, true); fillSelects(); return refresh();
+          }
           show(j.error || "No se pudo completar la inscripción. Intenta de nuevo.", false);
         })
         .catch(function () { show("No se pudo conectar. Revisa tu internet e intenta de nuevo.", false); })
@@ -464,6 +542,7 @@
       else if (t.hasAttribute("data-nivel")) { state.nivel = parseInt(t.getAttribute("data-nivel"), 10) || 0; renderLevelChips(); applyFilters(); }
       else if (t.hasAttribute("data-pick")) {
         var s = document.getElementById("f-batalla");
+        if (window.ADNFormStep2 && document.getElementById("signup-form").usuario.value.trim()) window.ADNFormStep2();
         if (s) { s.value = t.getAttribute("data-pick"); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = state.miNivel ? "Esa batalla no es de tu nivel. Elige una de la lista." : "Primero elige tu nivel; luego te mostramos las batallas de tu nivel."; } }
       }
       else if (t.hasAttribute("data-filter") || t.hasAttribute("data-filter-go")) {
@@ -506,7 +585,7 @@
             : isOpen(b) ? '<a href="index.html#inscripcion">Cupo libre · Inscribirme</a>'
             : b.estado === "por_confirmar" ? "<span>Por confirmar</span>" : "";
           return '<div class="cal-item"><div class="top"><span>' + hora12(b.hora) + '</span><i class="dot st-' + esc(b.estado) + '" aria-hidden="true"></i></div>' +
-            "<b>" + esc(b.creador1) + "</b><em>vs</em><b>" + esc(b.creador2 || "Tu lugar") + "</b>" + (b.nivel ? '<span class="lvl">' + esc(nivelNombre(b.nivel)) + "</span>" : "") + extra + "</div>";
+            "<b>" + userLink(b.creador1) + "</b><em>vs</em><b>" + (b.creador2 ? userLink(b.creador2) : "Tu lugar") + "</b>" + (b.nivel ? '<span class="lvl">' + esc(nivelNombre(b.nivel)) + "</span>" : "") + extra + "</div>";
         }).join("") + "</section>";
     }
     grid.innerHTML = html;

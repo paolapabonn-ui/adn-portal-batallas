@@ -4,6 +4,7 @@
   --ground:#EEF3FB; --line:#D6E0F0; --ink:#14213D; --muted:#56607A; --muted-on-dark:#C9D6F2;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--ground);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.45}
 a{color:inherit}
@@ -301,3 +302,51 @@ html.adn-loading,html.adn-loading body{overflow:hidden}
 @keyframes adnfade{to{opacity:1}}
 @media (max-width:640px){.adn-side{width:70px}.adn-side.l{left:-10px}.adn-side.r{right:-10px}}
 @media (prefers-reduced-motion:reduce){.adn-word span,.adn-agencia,.adn-msg{animation:none;opacity:1;transform:none}}
+
+/* Formulario compacto */
+.signup-box{align-items:center}
+.steps-lead{margin:0;color:var(--muted-on-dark);font-size:16px;line-height:1.5;max-width:420px}
+.form{gap:12px;padding:22px}
+.form .field input,.form .field select{height:46px;font-size:14px}
+.tabs-modo{display:flex;padding:4px;border-radius:14px;background:var(--ground);margin-bottom:4px}
+.tabs-modo label{flex:1;position:relative}
+.tabs-modo input{position:absolute;opacity:0;width:1px;height:1px}
+.tabs-modo span{display:flex;align-items:center;justify-content:center;height:42px;border-radius:10px;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;text-align:center;padding:0 8px}
+.tabs-modo input:checked+span{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(15,42,107,.12)}
+.tabs-modo input:focus-visible+span{outline:2px solid var(--blue)}
+.fields-end{align-items:flex-end}
+.lv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.lv-chips button{min-width:38px;height:44px;padding:0 8px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+.lv-chips button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:10px;height:46px;padding:0 6px 0 13px;border-radius:12px;border:2px solid var(--line)}
+.switch span{font-size:13px;font-weight:700;color:var(--navy)}
+.tg{position:relative;width:52px;height:30px;border-radius:99px;border:0;background:#C9D3E8;cursor:pointer;flex:none}
+.tg::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tg[aria-checked=true]{background:var(--red)}.tg[aria-checked=true]::after{transform:translateX(22px)}
+.tg:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.form .check{font-size:13px}
+.form .submit{height:52px;font-size:17px}
+
+/* Formulario por pasos */
+.wz{display:flex;flex-direction:column;gap:12px}
+.wz-steps{display:flex;align-items:center;gap:8px;margin:0 0 6px;padding:0;list-style:none}
+.wz-steps li{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#9AA4B8;flex:none}
+.wz-steps li+li::before{content:"";width:clamp(16px,5vw,60px);height:2px;background:#E1E8F4;margin-right:2px}
+.wz-steps i{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--ground);font-style:normal}
+.wz-steps li.on{color:var(--navy)}.wz-steps li.on i{background:var(--red);color:#fff}
+.wz-steps li.ok i{background:var(--navy);color:#fff}
+.wz-nav{display:flex;gap:10px}
+.wz-nav .submit{flex:1}
+.wz-back{height:52px;padding:0 22px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-weight:700;cursor:pointer}
+.summary{padding:14px 16px;border-radius:14px;background:var(--ground);font-size:14px;line-height:1.75}
+.summary b{color:var(--navy)}
+@media (max-width:480px){.wz-steps span{display:none}}
+
+/* Enlaces a TikTok */
+a.tt{color:inherit;text-decoration:none;border-bottom:1px dashed currentColor}
+a.tt:hover{color:var(--red)}
+.vs-card a.tt:hover,.bcard-top a.tt:hover{color:var(--yellow)}
+.av-link{display:block;border-radius:50%;transition:transform .2s}
+.av-link:hover{transform:scale(1.05)}
+.av-link:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
+.btn svg{flex:none}
