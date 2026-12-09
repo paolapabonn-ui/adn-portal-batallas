@@ -133,7 +133,7 @@
     var right = b.creador2
       ? '<div class="avatar lg red">' + esc(initials(b.creador2)) + '</div><span>' + esc(b.creador2) + "</span>"
       : '<div class="avatar lg open" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span>Tu lugar</span>';
-    var others = live.length > 1 ? '<a class="btn btn-ghost" href="#batallas" data-filter-go="en_vivo">Otras en vivo (' + (live.length - 1) + ")</a>" : '<a class="btn btn-ghost" href="calendario.html">Ver calendario</a>';
+    var others = live.length > 1 ? '<a class="btn btn-ghost" href="#batallas" data-filter-go="en_vivo">Otras en vivo (' + (live.length - 1) + ")</a>" : '<a class="btn btn-ghost" href="#batallas">Más batallas</a>';
     var main = isLive
       ? (b.link ? '<a class="btn btn-yellow" href="' + esc(b.link) + '" target="_blank" rel="noopener">Ver en TikTok LIVE</a>' : '<span class="btn btn-yellow">En vivo en TikTok</span>')
       : (isOpen(b) ? '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>' : '<a class="btn btn-yellow" href="calendario.html">Ver en el calendario</a>');
