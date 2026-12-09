@@ -471,7 +471,8 @@
       hPop.hidden = !on; hBtn.setAttribute("aria-expanded", on ? "true" : "false");
       if (on) { renderHPop(); var x = hPop.querySelector(".h-slot.sel") || hPop.querySelector('.h-slot[data-h="20:00"]:not(:disabled)') || hPop.querySelector(".h-slot:not(:disabled)"); if (x) { x.focus({ preventScroll: true }); hPop.scrollTop = Math.max(0, x.offsetTop - 70); } }
     }
-    hBtn.addEventListener("click", function () { openHPop(hPop.hidden); });
+    hBtn.addEventListener("click", function () { if (fp.open) openFPop(false); openHPop(hPop.hidden); });
+    window.ADNCloseHora = function () { if (!hPop.hidden) openHPop(false); };
     hPop.addEventListener("click", function (e) {
       var t = e.target.closest("[data-h]"); if (!t || t.disabled) return;
       setHora(t.getAttribute("data-h")); msg.hidden = true; openHPop(false); hBtn.focus();
@@ -506,7 +507,7 @@
       fp.open = on; fPop.hidden = !on; fBtn.setAttribute("aria-expanded", on ? "true" : "false");
       if (on) { fp.month = null; renderFPop(); var x = fPop.querySelector(".dp-day.sel") || fPop.querySelector(".dp-day.today") || fPop.querySelector(".dp-day:not(:disabled)"); if (x) x.focus(); }
     }
-    fBtn.addEventListener("click", function () { openFPop(!fp.open); });
+    fBtn.addEventListener("click", function () { if (window.ADNCloseHora) window.ADNCloseHora(); openFPop(!fp.open); });
     fPop.addEventListener("click", function (e) {
       var t = e.target.closest("[data-fp],[data-fp-day]"); if (!t || t.disabled) return;
       var a = t.getAttribute("data-fp");
@@ -514,7 +515,7 @@
       setFecha(a === "today" ? todayStr() : a === "tomorrow" ? addDays(todayStr(), 1) : t.getAttribute("data-fp-day"));
       msg.hidden = true; openFPop(false); fBtn.focus();
     });
-    document.addEventListener("click", function (e) { if (fp.open && !e.target.closest(".fpick")) openFPop(false); });
+    document.addEventListener("click", function (e) { if (fp.open && !e.target.closest(".fpick:not(.hpick)")) openFPop(false); });
     document.addEventListener("keydown", function (e) { if (fp.open && e.key === "Escape") { openFPop(false); fBtn.focus(); } });
     // Si elige una batalla existente, la fecha y la hora se llenan solas.
     function syncBatalla() {
