@@ -143,7 +143,7 @@ img{max-width:100%}
 /* Carousel */
 .battles{padding-top:56px;padding-bottom:24px;display:flex;flex-direction:column;gap:28px}
 .carousel-viewport{overflow:hidden;padding:14px 4px 24px;margin:-14px -4px 0}
-.carousel-track{display:flex;gap:24px;width:max-content;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.carousel-track{display:flex;gap:24px;width:max-content;will-change:transform}
 .bcard{position:relative;width:340px;flex:none;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 14px 34px rgba(15,42,107,.12)}
 .bcard-top{position:relative;display:flex;flex-direction:column;gap:16px;padding:18px 20px 34px;background:radial-gradient(circle at 100% 0%,#2A57C9 0%,var(--navy) 60%);color:#fff}
 .bcard-top .wave{position:absolute;left:0;bottom:-1px;width:100%;height:16px}

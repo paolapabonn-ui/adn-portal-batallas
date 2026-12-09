@@ -277,40 +277,76 @@
     state.i = 0;
     renderCarousel();
   }
-  function perView() {
-    var vp = document.querySelector(".carousel-viewport");
-    var w = vp ? vp.clientWidth : 1200, cw = (window.innerWidth <= 640 ? 300 : 340) + 24;
-    return Math.max(1, Math.floor((w + 24) / cw));
-  }
-  function maxIndex() { return Math.max(0, state.list.length - perView()); }
+  // ---------- carrusel en movimiento continuo ----------
+  var car = { off: 0, setW: 0, step: 364, n: 0, target: null, hover: false, pauseUntil: 0, raf: 0, last: 0, speed: 38 };
+  var carReduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function cardStep() { return (window.innerWidth <= 640 ? 300 : 340) + 24; }
   function renderCarousel() {
     var track = document.getElementById("track"), dots = document.getElementById("dots"), nav = document.getElementById("carousel-nav");
     if (!track) return;
     if (!state.list.length) {
       track.innerHTML = '<div class="empty" style="width:min(100%,720px)">No hay batallas con ese filtro. Prueba con otro o vuelve pronto.</div>';
+      track.style.transform = ""; car.n = 0;
       if (nav) nav.hidden = true; return;
     }
-    track.innerHTML = state.list.map(card).join("");
-    var mx = maxIndex();
-    if (nav) nav.hidden = mx === 0;
-    var html = "";
-    for (var k = 0; k <= mx; k++) html += '<button type="button" aria-label="Ir a la posición ' + (k + 1) + '" data-dot="' + k + '"><span></span></button>';
-    dots.innerHTML = html;
-    move(state.i);
+    var vp = document.querySelector(".carousel-viewport"), vw = vp ? vp.clientWidth : 1200;
+    car.step = cardStep(); car.n = state.list.length;
+    var loop = car.n > 1 && car.n * car.step > vw * 0.6;
+    if (!loop) {
+      track.innerHTML = state.list.map(card).join(""); car.setW = 0; car.off = 0;
+      track.style.transform = ""; if (nav) nav.hidden = true; return;
+    }
+    // repetimos la lista hasta llenar la pantalla y la duplicamos para que el giro no se note
+    var reps = Math.max(1, Math.ceil((vw + car.step) / (car.n * car.step)));
+    var base = [];
+    for (var r = 0; r < reps; r++) base = base.concat(state.list);
+    car.setW = base.length * car.step;
+    var html = base.map(card).join("");
+    var clone = base.map(function (b) { return card(b).replace(/^<article/, '<article aria-hidden="true" inert'); }).join("");
+    track.innerHTML = html + clone;
+    car.off = Math.min(car.off, car.setW - 1); if (car.off < 0) car.off = 0;
+    if (nav) nav.hidden = false;
+    var dh = "";
+    for (var k = 0; k < car.n; k++) dh += '<button type="button" aria-label="Ir a la batalla ' + (k + 1) + '" data-dot="' + k + '"><span></span></button>';
+    dots.innerHTML = dh;
+    paintCar(); startCar();
   }
-  function move(n) {
-    var mx = maxIndex();
-    state.i = n > mx ? 0 : (n < 0 ? mx : n);
-    var step = (window.innerWidth <= 640 ? 300 : 340) + 24;
-    var track = document.getElementById("track");
-    if (track) track.style.transform = "translateX(" + (-state.i * step) + "px)";
+  function paintCar() {
+    var track = document.getElementById("track"); if (!track) return;
+    track.style.transform = "translate3d(" + (-car.off).toFixed(1) + "px,0,0)";
+    var cur = Math.round(car.off / car.step) % car.n;
+    state.i = cur;
     var ds = document.querySelectorAll("#dots button");
-    for (var k = 0; k < ds.length; k++) ds[k].setAttribute("aria-current", k === state.i ? "true" : "false");
+    for (var k = 0; k < ds.length; k++) ds[k].setAttribute("aria-current", k === cur ? "true" : "false");
   }
-  function autoplay(on) {
-    clearInterval(state.timer);
-    if (on && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) state.timer = setInterval(function () { move(state.i + 1); }, 3500);
+  function carTick(now) {
+    car.raf = 0;
+    if (!car.setW) return;
+    var dt = Math.min(64, now - (car.last || now)); car.last = now;
+    if (car.target !== null) {
+      var d = car.target - car.off;
+      if (Math.abs(d) < 0.6) { car.off = car.target; car.target = null; }
+      else car.off += d * Math.min(1, dt / 120);
+    } else if (!carReduce && !car.hover && now > car.pauseUntil && !document.hidden) {
+      car.off += car.speed * dt / 1000;
+    }
+    if (car.off >= car.setW) { car.off -= car.setW; if (car.target !== null) car.target -= car.setW; }
+    if (car.off < 0) { car.off += car.setW; if (car.target !== null) car.target += car.setW; }
+    paintCar();
+    car.raf = requestAnimationFrame(carTick);
   }
+  function startCar() { if (!car.raf) { car.last = 0; car.raf = requestAnimationFrame(carTick); } }
+  // compatibilidad con los botones: flechas y puntos saltan a una tarjeta y luego sigue el movimiento
+  function move(n) {
+    if (!car.setW) return;
+    var cur = Math.round(car.off / car.step);
+    var idx = ((n % car.n) + car.n) % car.n;
+    var base = cur - (cur % car.n);
+    var t = (base + idx) * car.step;
+    if (n === state.i + 1 || n === state.i - 1) t = (cur + (n - state.i)) * car.step;
+    car.target = t; car.pauseUntil = performance.now() + 4000; startCar();
+  }
+  function autoplay(on) { if (!on) car.pauseUntil = performance.now() + 4000; }
 
   function fillSelects() {
     var sel = document.getElementById("f-batalla");
@@ -644,7 +680,13 @@
     });
     setupSugerencias();
     var vp = document.querySelector(".carousel-viewport");
-    if (vp) { vp.addEventListener("mouseenter", function () { autoplay(false); }); vp.addEventListener("mouseleave", function () { autoplay(true); }); }
+    if (vp) {
+      vp.addEventListener("mouseenter", function () { car.hover = true; });
+      vp.addEventListener("mouseleave", function () { car.hover = false; });
+      vp.addEventListener("focusin", function () { car.hover = true; });
+      vp.addEventListener("focusout", function () { car.hover = false; });
+      vp.addEventListener("touchstart", function () { car.pauseUntil = performance.now() + 3000; }, { passive: true });
+    }
     window.addEventListener("resize", function () { renderCarousel(); });
     autoplay(true);
   }
