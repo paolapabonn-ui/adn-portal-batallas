@@ -357,3 +357,48 @@ a.tt:hover{color:var(--red)}
 .av-link:hover{transform:scale(1.05)}
 .av-link:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
 .btn svg{flex:none}
+
+/* ---- Inscripción simple (una pantalla) ---- */
+.sx{display:grid;grid-template-columns:minmax(260px,.42fr) 1fr;background:#fff;border-radius:32px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(11,31,92,.45);color:var(--ink)}
+.sx-side{position:relative;background:radial-gradient(120% 80% at 50% 0%,#2A5FD8 0%,var(--blue) 35%,var(--navy) 100%);color:#fff;text-align:center;padding:52px 32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+.sx-side::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.14) 1.4px,transparent 1.6px);background-size:22px 22px;-webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
+.sx-side>*{position:relative}
+.sx-ico{width:84px;height:84px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;margin-bottom:8px}
+.sx-side h2{font-family:Montserrat,sans-serif;font-weight:900;font-size:clamp(26px,2.6vw,34px);margin:0 0 14px;line-height:1.05}
+.sx-side h2 span{color:var(--yellow)}
+.sx-side .k{font-weight:700;font-size:15px;margin:0}
+.sx-side .t{font-size:15px;margin:2px 0 0;opacity:.9;line-height:1.4}
+.sx-side hr{width:100%;border:0;border-top:1px solid rgba(255,255,255,.3);margin:20px 0}
+.sx-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;cursor:pointer;font:900 16px Montserrat,sans-serif;color:#fff;background:var(--red);border-radius:999px;padding:17px 30px;text-decoration:none;box-shadow:0 12px 26px -12px rgba(225,38,45,.9);transition:transform .15s}
+.sx-btn:hover{transform:translateY(-2px)}
+.sx-btn:disabled{opacity:.6;cursor:wait;transform:none}
+.sx-side .sx-btn{margin-top:20px}
+.sx-main{padding:52px clamp(22px,4.5vw,60px) 46px}
+.sx-main .script{font-size:clamp(22px,2.3vw,30px);color:var(--red)}
+.sx-title{font-family:Montserrat,sans-serif;font-weight:900;font-size:clamp(34px,4.4vw,58px);letter-spacing:-1.5px;margin:2px 0 30px;line-height:1;color:var(--ink)}
+.sx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 24px}
+.sx-f{display:flex;flex-direction:column;gap:9px;font-weight:700;font-size:15px}
+.sx-in{position:relative;display:block}
+.sx-in input,.sx-in select{width:100%;height:56px;-webkit-appearance:none;appearance:none;border:2px solid transparent;background:#F1F3F9;border-radius:999px;padding:0 22px;font:500 15px Inter,Montserrat,sans-serif;color:var(--ink);outline:none;transition:border-color .15s,background .15s;min-width:0}
+.sx-in input::placeholder{color:#8A90A8}
+.sx-in input:focus,.sx-in select:focus{border-color:var(--blue);background:#fff}
+.sx-in input:disabled,.sx-in select:disabled{opacity:.55}
+.sx-in select{padding-right:46px;cursor:pointer;text-overflow:ellipsis}
+.sx-in .chev{position:absolute;right:18px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--ink)}
+.sx-in .pre{position:absolute;left:20px;top:50%;transform:translateY(-50%);font-weight:900;color:var(--blue)}
+.sx-in .pre+input{padding-left:40px}
+#signup-form .lvl-info{margin-top:18px}
+.sx-foot{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin:28px 0 22px}
+.sx-seg{display:inline-flex;background:#F1F3F9;border-radius:999px;padding:5px}
+.sx-seg label{cursor:pointer;position:relative}
+.sx-seg input{position:absolute;opacity:0;width:1px;height:1px}
+.sx-seg span{display:block;padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;color:#5A6080;transition:.15s}
+.sx-seg input:checked+span{background:var(--blue);color:#fff}
+.sx-seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.sx-chk{display:flex;align-items:center;gap:10px;font-size:14px;color:#4A5070;cursor:pointer}
+.sx-chk input{width:20px;height:20px;accent-color:var(--blue)}
+.sx-chk a{color:var(--blue);font-weight:700}
+#signup-form .msg{margin:0 0 18px}
+.sx-note{font-size:13px;color:#6A7090;margin:14px 0 0}
+@media (max-width:960px){.sx{grid-template-columns:1fr}.sx-side{padding:40px 24px}.sx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.sx-grid{grid-template-columns:1fr}.sx{border-radius:24px}.sx-btn[type=submit]{width:100%}}

@@ -266,13 +266,12 @@
     if (sel) {
       var prev = sel.value;
       var open = state.miNivel ? upcoming(state.all).filter(isOpen).filter(compatible) : [];
-      sel.innerHTML = open.length
-        ? '<option value="">Elige una batalla con cupo…</option>' + open.map(function (b) {
-            var di = dayInfo(b.fecha);
-            return '<option value="' + esc(b.id) + '">' + (b.nivel ? esc(nivelNombre(b.nivel)) + " · " : "") + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes + " · " + hora12(b.hora) + " · vs " + esc(b.creador1) + "</option>";
-          }).join("")
-        : '<option value="">' + (state.miNivel ? "No hay batallas con cupo para tu nivel por ahora" : "Primero elige tu nivel") + "</option>";
+      sel.innerHTML = '<option value="nueva">Proponer fecha nueva</option>' + open.map(function (b) {
+        var di = dayInfo(b.fecha);
+        return '<option value="' + esc(b.id) + '">Vs ' + esc(b.creador1) + " · " + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes.toLowerCase() + " · " + hora12(b.hora) + "</option>";
+      }).join("");
       if (prev && sel.querySelector('option[value="' + prev.replace(/"/g, "") + '"]')) sel.value = prev;
+      if (window.ADNSyncBatalla) window.ADNSyncBatalla();
     }
     if (dp.open) renderDatePop();
   }
@@ -345,12 +344,13 @@
   }
 
   function fillNivelSelect() {
-    var box = document.getElementById("f-nivel-chips"), s = document.getElementById("f-nivel-sel");
-    if (!box || !s) return;
-    box.innerHTML = state.niveles.map(function (n) {
-      var m = /^nivel\s*(\d+)$/i.exec(n.nombre || ""), txt = m ? m[1] : n.nombre;
-      return '<button type="button" data-lv="' + n.nivel + '" aria-pressed="' + (s.value === String(n.nivel)) + '" aria-label="' + esc(n.nombre) + '">' + esc(txt) + "</button>";
+    var s = document.getElementById("f-nivel-sel");
+    if (!s) return;
+    var v = s.value;
+    s.innerHTML = '<option value="">Elige tu nivel</option>' + state.niveles.map(function (n) {
+      return '<option value="' + n.nivel + '">' + esc(n.nombre) + "</option>";
     }).join("");
+    s.value = v;
   }
 
   function renderLevelChips() {
@@ -397,39 +397,28 @@
     var form = document.getElementById("signup-form");
     if (!form) return;
     var msg = document.getElementById("f-msg");
-    var horaSel = document.getElementById("f-hora");
-    if (horaSel) {
-      var hs = '<option value="">Elige la hora…</option>';
-      for (var hh = 10; hh <= 23; hh++) for (var mm = 0; mm < 60; mm += 30) {
-        var v = (hh < 10 ? "0" : "") + hh + ":" + (mm ? "30" : "00");
-        hs += '<option value="' + v + '">' + hora12(v) + "</option>";
-      }
-      horaSel.innerHTML = hs;
+    var horaSel = document.getElementById("f-hora"), fechaIn = document.getElementById("f-fecha"), batSel = document.getElementById("f-batalla");
+    var hs = '<option value="">Elige la hora</option>';
+    for (var hh = 10; hh <= 23; hh++) for (var mm = 0; mm < 60; mm += 30) {
+      var hv = (hh < 10 ? "0" : "") + hh + ":" + (mm ? "30" : "00");
+      hs += '<option value="' + hv + '">' + hora12(hv) + "</option>";
     }
-    var fechaIn = document.getElementById("f-fecha");
-    if (fechaIn) { fechaIn.min = todayStr(); fechaIn.max = addDays(todayStr(), 60); }
-    var chips = document.getElementById("f-nivel-chips");
-    if (chips) chips.addEventListener("click", function (e) {
-      var b = e.target.closest("[data-lv]"); if (!b) return;
-      form.nivel.value = b.getAttribute("data-lv"); fillNivelSelect();
-      form.nivel.dispatchEvent(new Event("change"));
-    });
-    var potBtn = document.getElementById("f-pot");
-    function setPot(on) {
-      potBtn.setAttribute("aria-checked", on ? "true" : "false");
-      form.potenciadores.value = on ? "con" : "sin";
-      document.getElementById("f-pot-txt").textContent = on ? "⚡ Con potenciadores" : "Sin potenciadores";
+    horaSel.innerHTML = hs;
+    fechaIn.min = todayStr(); fechaIn.max = addDays(todayStr(), 60);
+    // Si elige una batalla existente, la fecha y la hora se llenan solas.
+    function syncBatalla() {
+      var b = state.all.filter(function (x) { return x.id === batSel.value; })[0];
+      var nueva = !b;
+      fechaIn.disabled = horaSel.disabled = !nueva;
+      if (b) {
+        fechaIn.value = b.fecha;
+        if (!horaSel.querySelector('option[value="' + b.hora + '"]')) horaSel.insertAdjacentHTML("beforeend", '<option value="' + esc(b.hora) + '">' + hora12(b.hora) + "</option>");
+        horaSel.value = b.hora;
+      } else if (fechaIn.dataset.auto) { fechaIn.value = ""; horaSel.value = ""; }
+      fechaIn.dataset.auto = b ? "1" : "";
     }
-    if (potBtn) potBtn.addEventListener("click", function () { setPot(potBtn.getAttribute("aria-checked") !== "true"); });
-    function modo() { return (form.querySelector("input[name=modo]:checked") || {}).value || "unirme"; }
-    form.querySelectorAll("input[name=modo]").forEach(function (r) {
-      r.addEventListener("change", function () {
-        var n = modo() === "nueva";
-        document.getElementById("modo-unirme").hidden = n;
-        document.getElementById("modo-nueva").hidden = !n;
-        msg.hidden = true;
-      });
-    });
+    window.ADNSyncBatalla = syncBatalla;
+    batSel.addEventListener("change", function () { msg.hidden = true; syncBatalla(); });
     form.nivel.addEventListener("change", function () {
       state.miNivel = parseInt(form.nivel.value, 10) || 0;
       var out = document.getElementById("f-nivel");
@@ -448,86 +437,48 @@
       lookupTimer = setTimeout(function () { lookupNivel(v); }, 600);
     });
     function show(text, ok) { msg.hidden = false; msg.className = "msg " + (ok ? "ok" : "err"); msg.textContent = text; }
-    // ---- pasos ----
-    var step = 1, maxStep = 3;
     function vals() {
       var u = form.usuario.value.trim(); if (u && u[0] !== "@") u = "@" + u;
-      return { id: form.batalla.value, usuario: u, wa: form.whatsapp.value.trim(), link: form.link.value.trim(),
-        nivel: parseInt(form.nivel.value, 10) || 0, pot: form.potenciadores.value === "con" ? "con" : "sin",
-        m: modo(), fecha: form.fecha ? form.fecha.value : "", hora: form.hora ? form.hora.value : "" };
+      var id = batSel.value === "nueva" ? "" : batSel.value;
+      return { id: id, usuario: u, wa: form.whatsapp.value.trim(), link: ttProfile(u),
+        nivel: parseInt(form.nivel.value, 10) || 0, pot: (form.querySelector("input[name=potenciadores]:checked") || {}).value === "con" ? "con" : "sin",
+        m: id ? "unirme" : "nueva", fecha: fechaIn.value, hora: horaSel.value };
     }
-    function check(n) {
+    function check() {
       var v = vals();
-      if (n === 1) {
-        if (!/^@[A-Za-z0-9._]{2,30}$/.test(v.usuario)) return "Escribe tu usuario de TikTok, por ejemplo @tuusuario.";
-        if (v.wa.replace(/\D/g, "").length < 8) return "Escribe un número de WhatsApp válido, con código de país.";
-        if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(v.link)) return "Pega el link de tu perfil de TikTok, por ejemplo https://www.tiktok.com/@tuusuario.";
+      if (!/^@[A-Za-z0-9._]{2,30}$/.test(v.usuario)) return "Escribe tu usuario de TikTok, por ejemplo tu.usuario.";
+      if (v.wa.replace(/\D/g, "").length < 8) return "Escribe un número de WhatsApp válido, con código de país.";
+      if (!v.nivel) return "Elige tu nivel.";
+      if (state.nivelRegistrado && v.nivel !== state.nivelRegistrado) return "Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.";
+      if (v.m === "nueva") {
+        if (!v.fecha || v.fecha < todayStr()) return "Elige una fecha de hoy en adelante.";
+        if (!v.hora) return "Elige la hora de la batalla.";
+        if (v.fecha === todayStr() && startOf({ fecha: v.fecha, hora: v.hora }) < new Date()) return "Esa hora ya pasó. Elige una hora más tarde.";
       }
-      if (n === 2) {
-        if (!v.nivel) return "Elige tu nivel.";
-        if (state.nivelRegistrado && v.nivel !== state.nivelRegistrado) return "Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.";
-        if (v.m === "unirme" && !v.id) return "Elige una batalla con cupo de tu nivel, o cambia a «Proponer fecha y hora».";
-        if (v.m === "nueva") {
-          if (!v.fecha || v.fecha < todayStr()) return "Elige una fecha de hoy en adelante.";
-          if (!v.hora) return "Elige la hora de la batalla.";
-          if (v.fecha === todayStr() && startOf({ fecha: v.fecha, hora: v.hora }) < new Date()) return "Esa hora ya pasó. Elige una hora más tarde.";
-        }
-      }
-      if (n === 3 && !form.acepto.checked) return "Debes aceptar las Normativas de TikTok LIVE para inscribirte.";
+      if (!form.acepto.checked) return "Debes aceptar las normativas para inscribirte.";
       return "";
     }
-    function summary() {
-      var v = vals(), b = state.all.filter(function (x) { return x.id === v.id; })[0], cuando;
-      if (v.m === "nueva") cuando = "Propuesta: <b>" + esc(DIAS[dayInfo(v.fecha).dow].charAt(0) + DIAS[dayInfo(v.fecha).dow].slice(1).toLowerCase() + " " + dayInfo(v.fecha).num + " " + dayInfo(v.fecha).mes.toLowerCase() + " · " + hora12(v.hora)) + "</b>";
-      else cuando = "Batalla: <b>" + (b ? esc(DIAS_CORTO[dayInfo(b.fecha).dow] + " " + dayInfo(b.fecha).num + " " + dayInfo(b.fecha).mes.toLowerCase() + " · " + hora12(b.hora) + " vs " + b.creador1) : "") + "</b>";
-      document.getElementById("f-summary").innerHTML =
-        "<b>" + esc(v.usuario) + "</b> · " + esc(nivelNombre(v.nivel)) + " · " + (v.pot === "con" ? "⚡ Con potenciadores" : "Sin potenciadores") + "<br>" +
-        cuando + "<br>WhatsApp: " + esc(v.wa);
-    }
-    function go(n) {
-      step = n; msg.hidden = true;
-      form.querySelectorAll(".wz").forEach(function (w) { w.hidden = +w.getAttribute("data-step") !== step; });
-      form.querySelectorAll(".wz-steps li").forEach(function (li) { var d = +li.getAttribute("data-d"); li.className = d === step ? "on" : d < step ? "ok" : ""; });
-      document.getElementById("wz-back").hidden = step === 1;
-      document.getElementById("wz-next").hidden = step === maxStep;
-      document.getElementById("wz-send").hidden = step !== maxStep;
-      if (step === 3) summary();
-      var f = form.querySelector('.wz[data-step="' + step + '"] input:not([type=hidden]), .wz[data-step="' + step + '"] button');
-      if (f && step > 1) f.focus({ preventScroll: true });
-    }
-    document.getElementById("wz-next").addEventListener("click", function () {
-      var e = check(step); if (e) return show(e, false);
-      if (step === 1) lookupNivel(form.usuario.value);
-      go(step + 1);
-    });
-    document.getElementById("wz-back").addEventListener("click", function () { go(step - 1); });
-    form.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && step < maxStep && e.target.tagName === "INPUT") { e.preventDefault(); document.getElementById("wz-next").click(); }
-    });
-    var goToStep2 = function () { if (step !== 2) go(2); };
-    window.ADNFormStep2 = goToStep2;
-
+    window.ADNFormStep2 = function () { form.scrollIntoView({ behavior: "smooth", block: "center" }); };
+    var btn = document.getElementById("wz-send"), btnHtml = btn.innerHTML;
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      for (var n = 1; n <= 3; n++) { var er = check(n); if (er) { if (n !== step) go(n); return show(er, false); } }
+      var er = check(); if (er) return show(er, false);
       var v = vals(), m = v.m, fecha = v.fecha, hora = v.hora;
       if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
-      var btn = document.getElementById("wz-send");
       btn.disabled = true; btn.textContent = "Enviando…";
-      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", modo: m, id: m === "unirme" ? v.id : "", fecha: fecha, hora: hora, usuario: v.usuario, whatsapp: v.wa, link: v.link, nivel: v.nivel, potenciadores: v.pot }) })
+      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", modo: m, id: v.id, fecha: fecha, hora: hora, usuario: v.usuario, whatsapp: v.wa, link: v.link, nivel: v.nivel, potenciadores: v.pot }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (j.ok) {
-            var okMsg = m === "nueva" ? "¡Listo! Enviamos tu propuesta para el " + dayInfo(fecha).num + " " + dayInfo(fecha).mes.toLowerCase() + " a las " + hora12(hora) + ". ADN la revisa, la publica para que se una alguien de tu nivel y te avisa por WhatsApp." : "¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.";
-            form.reset(); setPot(false); form.nivel.value = ""; fillNivelSelect();
-            document.getElementById("modo-unirme").hidden = false; document.getElementById("modo-nueva").hidden = true;
+            var okMsg = m === "nueva" ? "¡Listo! Enviamos tu propuesta para el " + dayInfo(fecha).num + " " + dayInfo(fecha).mes.toLowerCase() + " a las " + hora12(hora) + ". ADN la revisa y te avisa por WhatsApp." : "¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.";
+            form.reset(); form.nivel.value = ""; fillNivelSelect();
             state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true;
-            go(1); show(okMsg, true); fillSelects(); return refresh();
+            fillSelects(); syncBatalla(); show(okMsg, true); return refresh();
           }
           show(j.error || "No se pudo completar la inscripción. Intenta de nuevo.", false);
         })
         .catch(function () { show("No se pudo conectar. Revisa tu internet e intenta de nuevo.", false); })
-        .then(function () { btn.disabled = false; btn.textContent = "¡Apartar mi lugar!"; });
+        .then(function () { btn.disabled = false; btn.innerHTML = btnHtml; });
     });
   }
 
@@ -551,8 +502,8 @@
       else if (t.hasAttribute("data-nivel")) { state.nivel = parseInt(t.getAttribute("data-nivel"), 10) || 0; renderLevelChips(); applyFilters(); }
       else if (t.hasAttribute("data-pick")) {
         var s = document.getElementById("f-batalla");
-        if (window.ADNFormStep2 && document.getElementById("signup-form").usuario.value.trim()) window.ADNFormStep2();
-        if (s) { s.value = t.getAttribute("data-pick"); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = state.miNivel ? "Esa batalla no es de tu nivel. Elige una de la lista." : "Primero elige tu nivel; luego te mostramos las batallas de tu nivel."; } }
+        if (window.ADNFormStep2) window.ADNFormStep2();
+        if (s) { s.value = t.getAttribute("data-pick"); if (window.ADNSyncBatalla) window.ADNSyncBatalla(); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = state.miNivel ? "Esa batalla no es de tu nivel. Elige una de la lista." : "Primero elige tu nivel; luego te mostramos las batallas de tu nivel."; } }
       }
       else if (t.hasAttribute("data-filter") || t.hasAttribute("data-filter-go")) {
         state.filter = t.getAttribute("data-filter") || t.getAttribute("data-filter-go");
