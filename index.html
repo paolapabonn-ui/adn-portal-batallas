@@ -9,9 +9,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Kaushan+Script&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=9">
+<link rel="stylesheet" href="assets/styles.css?v=10">
 </head>
 <body>
+<div class="adn-loader" id="adn-loader" role="status" aria-live="polite" aria-label="Cargando ADN Agencia">
+  <svg class="adn-side l" viewBox="0 0 120 1000" preserveAspectRatio="none" aria-hidden="true" data-helix="v"></svg>
+  <svg class="adn-side r" viewBox="0 0 120 1000" preserveAspectRatio="none" aria-hidden="true" data-helix="v"></svg>
+  <div class="adn-center">
+    <div class="adn-word" aria-hidden="true"><span>A</span><span>D</span><span>N</span></div>
+    <svg class="adn-helix" viewBox="0 0 520 90" aria-hidden="true" data-helix="h"></svg>
+    <div class="adn-agencia">AGENCIA</div>
+    <div class="adn-bar"><i></i></div>
+    <div class="adn-msg">Cargando batallas…</div>
+  </div>
+</div>
+<script src="assets/loader.js?v=10"></script>
 
 <section class="hero">
   <canvas id="hero-fx" class="hero-fx" aria-hidden="true"></canvas>
@@ -180,8 +192,8 @@
   <small>Horarios en hora de <span data-zona></span>. La decisión final sobre sanciones la tiene TikTok.</small>
 </footer>
 
-<script src="assets/config.js?v=9"></script>
-<script src="assets/app.js?v=9"></script>
-<script src="assets/fx.js?v=9"></script>
+<script src="assets/config.js?v=10"></script>
+<script src="assets/app.js?v=10"></script>
+<script src="assets/fx.js?v=10"></script>
 </body>
 </html>
