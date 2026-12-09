@@ -535,10 +535,66 @@
       applyFilters();
       document.getElementById("batallas").scrollIntoView({ behavior: "smooth" });
     });
+    setupSugerencias();
     var vp = document.querySelector(".carousel-viewport");
     if (vp) { vp.addEventListener("mouseenter", function () { autoplay(false); }); vp.addEventListener("mouseleave", function () { autoplay(true); }); }
     window.addEventListener("resize", function () { renderCarousel(); });
     autoplay(true);
+  }
+
+  // ---------- sugerencias del buscador de creadores ----------
+  function creadoresIdx() {
+    var m = {}, now = new Date();
+    upcoming(state.all).concat(state.all).forEach(function (b) {
+      [[b.creador1, b.foto1], [b.creador2, b.foto2]].forEach(function (c) {
+        var u = String(c[0] || "").trim(); if (!u) return;
+        var k = u.toLowerCase().replace(/^@/, "");
+        if (!m[k]) m[k] = { u: u, foto: "", prox: null };
+        if (c[1] && !m[k].foto) m[k].foto = c[1];
+        if (!m[k].prox && b.estado !== "cancelada" && b.estado !== "solicitada" && (b.estado === "en_vivo" || startOf(b) > now)) m[k].prox = b;
+      });
+    });
+    return Object.keys(m).map(function (k) { return m[k]; });
+  }
+  function setupSugerencias() {
+    var inp = document.getElementById("q-creador"), box = document.getElementById("q-sug"), form = document.getElementById("search");
+    if (!inp || !box) return;
+    var items = [], act = -1;
+    function close() { box.hidden = true; inp.setAttribute("aria-expanded", "false"); act = -1; }
+    function pick(i) {
+      var it = items[i]; if (!it) return;
+      inp.value = it.u; close();
+      if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event("submit", { cancelable: true }));
+    }
+    function paint() {
+      box.querySelectorAll("li").forEach(function (li, i) { li.setAttribute("aria-selected", i === act ? "true" : "false"); });
+    }
+    function render() {
+      var q = inp.value.trim().toLowerCase().replace(/^@/, "");
+      if (!q) return close();
+      items = creadoresIdx().filter(function (c) { return c.u.toLowerCase().replace(/^@/, "").indexOf(q) > -1; })
+        .sort(function (a, b) {
+          var as = a.u.toLowerCase().replace(/^@/, "").indexOf(q) === 0 ? 0 : 1, bs = b.u.toLowerCase().replace(/^@/, "").indexOf(q) === 0 ? 0 : 1;
+          return as - bs || (a.prox ? 0 : 1) - (b.prox ? 0 : 1) || a.u.localeCompare(b.u);
+        }).slice(0, 6);
+      if (!items.length) { box.innerHTML = '<li class="none">No encontramos a ese creador</li>'; box.hidden = false; inp.setAttribute("aria-expanded", "true"); return; }
+      box.innerHTML = items.map(function (c, i) {
+        var sub = c.prox ? (c.prox.estado === "en_vivo" ? "En vivo ahora" : label(c.prox) + " · " + dayInfo(c.prox.fecha).num + " " + dayInfo(c.prox.fecha).mes.toLowerCase() + " · " + hora12(c.prox.hora)) : "Sin batallas próximas";
+        return '<li role="option" id="q-op-' + i + '" data-i="' + i + '" aria-selected="false">' + av(c.u, c.foto, "xs") + '<span><b>' + esc(c.u) + "</b><small>" + esc(sub) + "</small></span></li>";
+      }).join("");
+      act = -1; box.hidden = false; inp.setAttribute("aria-expanded", "true");
+    }
+    inp.addEventListener("input", render);
+    inp.addEventListener("focus", function () { if (inp.value.trim()) render(); });
+    inp.addEventListener("keydown", function (e) {
+      if (box.hidden || !items.length) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); act = (act + 1) % items.length; paint(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); act = (act - 1 + items.length) % items.length; paint(); }
+      else if (e.key === "Enter" && act > -1) { e.preventDefault(); pick(act); }
+      else if (e.key === "Escape") close();
+    });
+    box.addEventListener("mousedown", function (e) { var li = e.target.closest("li[data-i]"); if (li) { e.preventDefault(); pick(+li.getAttribute("data-i")); } });
+    document.addEventListener("click", function (e) { if (!e.target.closest(".q-wrap")) close(); });
   }
 
   // ---------- calendario ----------
