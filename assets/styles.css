@@ -94,6 +94,18 @@ img{max-width:100%}
 .chip{height:44px;padding:0 20px;border-radius:99px;border:2px solid var(--line);background:#fff;color:var(--navy);font-weight:600}
 .chip[aria-pressed="true"]{border-color:var(--navy);background:var(--navy);color:#fff;font-weight:700}
 
+/* Niveles */
+.lvl{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:4px 10px;border-radius:99px;background:#E7EEFF;color:var(--navy);font-size:11px;font-weight:800;letter-spacing:.3px}
+.lvl::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--yellow);transform:rotate(45deg)}
+.lvl.on-dark{background:rgba(255,255,255,.16);color:#fff}
+.bcard-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bcard-tags .day-chip{align-self:center}
+.level-chips{margin-top:-8px}
+.chip-sm{height:40px;padding:0 16px;font-size:13px}
+.lvl-info{margin:0;padding:10px 14px;border-radius:12px;background:#EEF3FB;color:var(--navy);font-size:14px;font-weight:500}
+.lvl-info.ok{background:#E6F6EC;color:#11713A}
+.lvl-info.err{background:#FFE9EA;color:var(--red-dark)}
+
 /* Carousel */
 .battles{padding-top:56px;padding-bottom:24px;display:flex;flex-direction:column;gap:28px}
 .carousel-viewport{overflow:hidden;padding:14px 4px 24px;margin:-14px -4px 0}

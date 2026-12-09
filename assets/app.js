@@ -54,38 +54,54 @@
       creador2: String(b.creador2 || "").trim(),
       estado: String(b.estado || "abierta").trim().toLowerCase().replace(/\s+/g, "_"),
       link: String(b.link || "").trim(),
-      ganador: String(b.ganador || "").trim()
+      ganador: String(b.ganador || "").trim(),
+      nivel: parseInt(b.nivel, 10) || 0
     };
   }
   function isOpen(b) { return b.estado === "abierta" && !b.creador2; }
 
   // ---------- datos de ejemplo (modo demo) ----------
+  var SAMPLE_CREADORES = { "@anyi.live": 5, "@sofi.rt": 5, "@valen.vibes": 3, "@lucas.on": 3, "@mateo.rx": 5, "@dani.beats": 2, "@kari.star": 4 };
   function sample() {
     var t = todayStr();
     return [
-      { id: "D1", fecha: addDays(t, -2), hora: "19:00", creador1: "@anyi.live", creador2: "@sofi.rt", estado: "terminada", ganador: "@anyi.live" },
-      { id: "D2", fecha: addDays(t, -1), hora: "20:30", creador1: "@valen.vibes", creador2: "@lucas.on", estado: "terminada", ganador: "@valen.vibes" },
-      { id: "D3", fecha: t, hora: "20:00", creador1: "@anyi.live", creador2: "@mateo.rx", estado: "en_vivo", link: "https://www.tiktok.com/" },
-      { id: "D4", fecha: t, hora: "22:00", creador1: "@sofi.rt", creador2: "@lucas.on", estado: "confirmada" },
-      { id: "D5", fecha: addDays(t, 1), hora: "19:30", creador1: "@dani.beats", creador2: "", estado: "abierta" },
-      { id: "D6", fecha: addDays(t, 1), hora: "21:00", creador1: "@valen.vibes", creador2: "@kari.star", estado: "confirmada" },
-      { id: "D7", fecha: addDays(t, 2), hora: "20:00", creador1: "@lucas.on", creador2: "", estado: "abierta" },
-      { id: "D8", fecha: addDays(t, 2), hora: "21:30", creador1: "@kari.star", creador2: "@dani.beats", estado: "por_confirmar" },
-      { id: "D9", fecha: addDays(t, 3), hora: "19:00", creador1: "@mateo.rx", creador2: "@sofi.rt", estado: "confirmada" },
-      { id: "D10", fecha: addDays(t, 4), hora: "18:00", creador1: "@valen.vibes", creador2: "", estado: "abierta" }
+      { id: "D1", nivel: 5, fecha: addDays(t, -2), hora: "19:00", creador1: "@anyi.live", creador2: "@sofi.rt", estado: "terminada", ganador: "@anyi.live" },
+      { id: "D2", nivel: 3, fecha: addDays(t, -1), hora: "20:30", creador1: "@valen.vibes", creador2: "@lucas.on", estado: "terminada", ganador: "@valen.vibes" },
+      { id: "D3", nivel: 5, fecha: t, hora: "20:00", creador1: "@anyi.live", creador2: "@mateo.rx", estado: "en_vivo", link: "https://www.tiktok.com/" },
+      { id: "D4", nivel: 5, fecha: t, hora: "22:00", creador1: "@sofi.rt", creador2: "@lucas.on", estado: "confirmada" },
+      { id: "D5", nivel: 2, fecha: addDays(t, 1), hora: "19:30", creador1: "@dani.beats", creador2: "", estado: "abierta" },
+      { id: "D6", nivel: 4, fecha: addDays(t, 1), hora: "21:00", creador1: "@valen.vibes", creador2: "@kari.star", estado: "confirmada" },
+      { id: "D7", nivel: 3, fecha: addDays(t, 2), hora: "20:00", creador1: "@lucas.on", creador2: "", estado: "abierta" },
+      { id: "D8", nivel: 4, fecha: addDays(t, 2), hora: "21:30", creador1: "@kari.star", creador2: "@dani.beats", estado: "por_confirmar" },
+      { id: "D9", nivel: 5, fecha: addDays(t, 3), hora: "19:00", creador1: "@mateo.rx", creador2: "@sofi.rt", estado: "confirmada" },
+      { id: "D10", nivel: 3, fecha: addDays(t, 4), hora: "18:00", creador1: "@valen.vibes", creador2: "", estado: "abierta" }
     ];
   }
 
   function load() {
     if (DEMO) return Promise.resolve(sample().map(norm));
-    return fetch(API + (API.indexOf("?") > -1 ? "&" : "?") + "action=batallas", { cache: "no-store" })
+    return fetch(API + (API.indexOf("?") > -1 ? "&" : "?") + "action=batallas&t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
-      .then(function (j) { return (j.batallas || []).map(norm).filter(function (b) { return b.fecha; }); })
+      .then(function (j) {
+        if (j.niveles && j.niveles.length) { state.niveles = j.niveles.map(function (n) { return { nivel: parseInt(n.nivel, 10), nombre: n.nombre }; }); }
+        if (typeof j.tolerancia === "number") state.tol = j.tolerancia;
+        return (j.batallas || []).map(norm).filter(function (b) { return b.fecha; });
+      })
       .catch(function () { return null; });
   }
 
   // ---------- portada ----------
-  var state = { all: [], list: [], i: 0, timer: null, filter: "todas", q: "", dia: "" };
+  var state = { all: [], list: [], i: 0, timer: null, filter: "todas", q: "", dia: "", nivel: 0, miNivel: 0, tol: 0,
+    niveles: [1, 2, 3, 4, 5, 6].map(function (n) { return { nivel: n, nombre: "Nivel " + n }; }) };
+  function nivelNombre(n) {
+    for (var k = 0; k < state.niveles.length; k++) if (state.niveles[k].nivel === n) return state.niveles[k].nombre;
+    return n ? "Nivel " + n : "";
+  }
+  function nivelTag(b, cls) { return b.nivel ? '<span class="lvl ' + (cls || "") + '">' + esc(nivelNombre(b.nivel)) + "</span>" : ""; }
+  function compatible(b) {
+    if (state.miUsuario && b.creador1.toLowerCase() === state.miUsuario) return false;
+    return !state.miNivel || !b.nivel || Math.abs(b.nivel - state.miNivel) <= state.tol;
+  }
 
   function upcoming(all) {
     var t = todayStr();
@@ -122,7 +138,7 @@
       ? (b.link ? '<a class="btn btn-yellow" href="' + esc(b.link) + '" target="_blank" rel="noopener">Ver en TikTok LIVE</a>' : '<span class="btn btn-yellow">En vivo en TikTok</span>')
       : (isOpen(b) ? '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>' : '<a class="btn btn-yellow" href="calendario.html">Ver en el calendario</a>');
     box.innerHTML =
-      '<span class="tag ' + (isLive ? "tag-red tag-dot" : "tag-yellow") + '">' + (isLive ? "BATALLA EN VIVO" : "PRÓXIMA BATALLA") + "</span>" +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag ' + (isLive ? "tag-red tag-dot" : "tag-yellow") + '">' + (isLive ? "BATALLA EN VIVO" : "PRÓXIMA BATALLA") + "</span>" + nivelTag(b, "on-dark") + "</div>" +
       '<div class="vs-row"><div class="fighter"><div class="avatar lg blue">' + esc(initials(b.creador1)) + "</div><span>" + esc(b.creador1) + "</span></div>" +
       '<div class="vs-mark"><svg aria-hidden="true" width="80" height="120" viewBox="0 0 80 120"><path d="M48 2 L12 66 H36 L26 118 L70 46 H44 Z" fill="#E1262D"/></svg><b>VS</b></div>' +
       '<div class="fighter">' + right + "</div></div>" +
@@ -160,7 +176,7 @@
     else foot = '<span class="pill pill-green">Confirmada</span><a class="btn btn-outline" href="calendario.html">Calendario</a>';
     return '<article class="bcard">' +
       '<div class="bcard-top">' +
-      (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") +
+      '<div class="bcard-tags">' + (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") + nivelTag(b, "on-dark") + "</div>" +
       '<div class="vs-row"><div class="avatar blue">' + esc(initials(b.creador1)) + '</div><span class="vs-word">VS</span>' + right + "</div>" +
       '<svg class="wave" aria-hidden="true" viewBox="0 0 340 16" preserveAspectRatio="none"><path d="M0 16 V10 Q 21 0 42 10 Q 63 0 85 10 Q 106 0 127 10 Q 148 0 170 10 Q 191 0 212 10 Q 233 0 255 10 Q 276 0 297 10 Q 318 0 340 10 V16 Z" fill="#fff"/></svg></div>' +
       '<div class="date-stamp"><b>' + di.num + "</b><small>" + di.mes + "</small><span>" + hora12(b.hora) + "</span></div>" +
@@ -175,6 +191,7 @@
       if (state.filter === "en_vivo" && b.estado !== "en_vivo") return false;
       if (state.filter === "hoy" && b.fecha !== t) return false;
       if (state.dia && b.fecha !== state.dia) return false;
+      if (state.nivel && b.nivel !== state.nivel) return false;
       if (q && (b.creador1 + " " + b.creador2).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
@@ -219,13 +236,15 @@
   function fillSelects() {
     var sel = document.getElementById("f-batalla");
     if (sel) {
-      var open = upcoming(state.all).filter(isOpen);
+      var prev = sel.value;
+      var open = upcoming(state.all).filter(isOpen).filter(compatible);
       sel.innerHTML = open.length
         ? '<option value="">Elige una batalla con cupo…</option>' + open.map(function (b) {
             var di = dayInfo(b.fecha);
-            return '<option value="' + esc(b.id) + '">' + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes + " · " + hora12(b.hora) + " · vs " + esc(b.creador1) + "</option>";
+            return '<option value="' + esc(b.id) + '">' + (b.nivel ? esc(nivelNombre(b.nivel)) + " · " : "") + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes + " · " + hora12(b.hora) + " · vs " + esc(b.creador1) + "</option>";
           }).join("")
-        : '<option value="">No hay batallas con cupo por ahora</option>';
+        : '<option value="">' + (state.miNivel ? "No hay batallas con cupo para tu nivel por ahora" : "No hay batallas con cupo por ahora") + "</option>";
+      if (prev && sel.querySelector('option[value="' + prev.replace(/"/g, "") + '"]')) sel.value = prev;
     }
     var dia = document.getElementById("q-dia");
     if (dia) {
@@ -238,10 +257,53 @@
     }
   }
 
+  function renderLevelChips() {
+    var box = document.getElementById("level-chips");
+    if (!box) return;
+    var html = '<button class="chip chip-sm" type="button" data-nivel="0" aria-pressed="' + (state.nivel === 0) + '">Todos los niveles</button>';
+    state.niveles.forEach(function (n) {
+      html += '<button class="chip chip-sm" type="button" data-nivel="' + n.nivel + '" aria-pressed="' + (state.nivel === n.nivel) + '">' + esc(n.nombre) + "</button>";
+    });
+    box.innerHTML = html;
+  }
+
+  var lookupTimer = null;
+  function lookupNivel(usuario) {
+    var out = document.getElementById("f-nivel");
+    if (!out) return;
+    usuario = usuario.trim().toLowerCase();
+    if (usuario && usuario[0] !== "@") usuario = "@" + usuario;
+    if (!/^@[a-z0-9._]{2,30}$/.test(usuario)) { state.miNivel = 0; out.hidden = true; fillSelects(); return; }
+    out.hidden = false; out.className = "lvl-info"; out.textContent = "Buscando tu nivel…";
+    var done = function (nivel) {
+      state.miUsuario = nivel ? usuario : "";
+      if (nivel) {
+        state.miNivel = nivel;
+        out.className = "lvl-info ok";
+        out.innerHTML = "Tu nivel: <b>" + esc(nivelNombre(nivel)) + "</b>. Te mostramos solo batallas de tu nivel.";
+      } else {
+        state.miNivel = 0;
+        out.className = "lvl-info err";
+        out.textContent = "No encontramos ese usuario en la lista de creadores de ADN. Revisa cómo lo escribiste o pídele a tu agente que te agregue.";
+      }
+      fillSelects();
+    };
+    if (DEMO) return done(SAMPLE_CREADORES[usuario] || 0);
+    fetch(API + (API.indexOf("?") > -1 ? "&" : "?") + "action=creador&usuario=" + encodeURIComponent(usuario) + "&t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { done(j.ok ? parseInt(j.nivel, 10) : 0); })
+      .catch(function () { out.className = "lvl-info err"; out.textContent = "No pudimos revisar tu nivel. Intenta de nuevo."; });
+  }
+
   function setupForm() {
     var form = document.getElementById("signup-form");
     if (!form) return;
     var msg = document.getElementById("f-msg");
+    form.usuario.addEventListener("input", function () {
+      clearTimeout(lookupTimer);
+      var v = form.usuario.value;
+      lookupTimer = setTimeout(function () { lookupNivel(v); }, 600);
+    });
     function show(text, ok) { msg.hidden = false; msg.className = "msg " + (ok ? "ok" : "err"); msg.textContent = text; }
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -250,6 +312,7 @@
       if (!/^@?[A-Za-z0-9._]{2,30}$/.test(usuario)) return show("Escribe tu usuario de TikTok, por ejemplo @tuusuario.", false);
       if (wa.replace(/\D/g, "").length < 8) return show("Escribe un número de WhatsApp válido, con código de país.", false);
       if (!form.acepto.checked) return show("Debes aceptar las Normativas de TikTok LIVE para inscribirte.", false);
+      if (!state.miNivel) return show("Primero escribe un usuario de TikTok que esté en la lista de creadores de ADN.", false);
       if (usuario[0] !== "@") usuario = "@" + usuario;
       if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
       var btn = form.querySelector("button[type=submit]");
@@ -257,7 +320,7 @@
       fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", id: id, usuario: usuario, whatsapp: wa }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j.ok) { show("¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); return refresh(); }
+          if (j.ok) { show("¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); state.miNivel = 0; document.getElementById("f-nivel").hidden = true; return refresh(); }
           show(j.error || "No se pudo completar la inscripción. Intenta de nuevo.", false);
         })
         .catch(function () { show("No se pudo conectar. Revisa tu internet e intenta de nuevo.", false); })
@@ -270,19 +333,23 @@
       var warn = document.getElementById("load-error");
       if (all === null) { if (warn) warn.hidden = false; all = []; }
       state.all = all;
-      renderHero(all); fillSelects(); applyFilters(); renderCalendar();
+      renderLevelChips(); renderHero(all); fillSelects(); applyFilters(); renderCalendar();
     });
   }
 
   function setupHome() {
     if (!document.getElementById("track")) return;
     document.addEventListener("click", function (e) {
-      var t = e.target.closest ? e.target.closest("[data-dot],[data-pick],[data-filter],[data-filter-go],#prev,#next") : null;
+      var t = e.target.closest ? e.target.closest("[data-dot],[data-pick],[data-filter],[data-filter-go],[data-nivel],#prev,#next") : null;
       if (!t) return;
       if (t.hasAttribute("data-dot")) { autoplay(false); move(parseInt(t.getAttribute("data-dot"), 10)); }
       else if (t.id === "prev") { autoplay(false); move(state.i - 1); }
       else if (t.id === "next") { autoplay(false); move(state.i + 1); }
-      else if (t.hasAttribute("data-pick")) { var s = document.getElementById("f-batalla"); if (s) s.value = t.getAttribute("data-pick"); }
+      else if (t.hasAttribute("data-nivel")) { state.nivel = parseInt(t.getAttribute("data-nivel"), 10) || 0; renderLevelChips(); applyFilters(); }
+      else if (t.hasAttribute("data-pick")) {
+        var s = document.getElementById("f-batalla");
+        if (s) { s.value = t.getAttribute("data-pick"); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = "Esa batalla no es de tu nivel. Elige una de la lista."; } }
+      }
       else if (t.hasAttribute("data-filter") || t.hasAttribute("data-filter-go")) {
         state.filter = t.getAttribute("data-filter") || t.getAttribute("data-filter-go");
         var chips = document.querySelectorAll("[data-filter]");
@@ -316,14 +383,14 @@
     var html = "";
     for (var k = 0; k < 7; k++) {
       var f = addDays(cal.start, k), di = dayInfo(f);
-      var items = state.all.filter(function (b) { return b.fecha === f && b.estado !== "cancelada"; }).sort(function (x, y) { return x.hora < y.hora ? -1 : 1; });
+      var items = state.all.filter(function (b) { return b.fecha === f && b.estado !== "cancelada" && (!state.nivel || b.nivel === state.nivel); }).sort(function (x, y) { return x.hora < y.hora ? -1 : 1; });
       html += '<section class="cal-day' + (f === todayStr() ? " today" : "") + '" aria-label="' + DIAS[di.dow] + " " + di.num + '"><header><span>' + DIAS_CORTO[di.dow] + (f === todayStr() ? " · HOY" : "") + "</span><b>" + di.num + "</b></header>" +
         items.map(function (b) {
           var extra = b.estado === "terminada" && b.ganador ? "<span>Ganó " + esc(b.ganador) + "</span>"
             : isOpen(b) ? '<a href="index.html#inscripcion">Cupo libre · Inscribirme</a>'
             : b.estado === "por_confirmar" ? "<span>Por confirmar</span>" : "";
           return '<div class="cal-item"><div class="top"><span>' + hora12(b.hora) + '</span><i class="dot st-' + esc(b.estado) + '" aria-hidden="true"></i></div>' +
-            "<b>" + esc(b.creador1) + "</b><em>vs</em><b>" + esc(b.creador2 || "Tu lugar") + "</b>" + extra + "</div>";
+            "<b>" + esc(b.creador1) + "</b><em>vs</em><b>" + esc(b.creador2 || "Tu lugar") + "</b>" + (b.nivel ? '<span class="lvl">' + esc(nivelNombre(b.nivel)) + "</span>" : "") + extra + "</div>";
         }).join("") + "</section>";
     }
     grid.innerHTML = html;
@@ -333,6 +400,11 @@
     document.getElementById("cal-prev").addEventListener("click", function () { cal.start = addDays(cal.start, -7); renderCalendar(); });
     document.getElementById("cal-next").addEventListener("click", function () { cal.start = addDays(cal.start, 7); renderCalendar(); });
     document.getElementById("cal-today").addEventListener("click", function () { cal.start = weekStart(todayStr()); renderCalendar(); });
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target.closest("[data-nivel]") : null;
+      if (!t) return;
+      state.nivel = parseInt(t.getAttribute("data-nivel"), 10) || 0; renderLevelChips(); renderCalendar();
+    });
   }
 
   // ---------- inicio ----------
