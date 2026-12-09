@@ -243,6 +243,9 @@
       if (q && (b.creador1 + " " + b.creador2).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
+    // La destacada va primero y mostramos pocas (las más próximas); con búsqueda o día se muestran todas.
+    state.list.sort(function (x, y) { return (y.destacada ? 1 : 0) - (x.destacada ? 1 : 0); });
+    if (!q && !state.dia && state.list.length > 6) state.list = state.list.slice(0, 6);
     state.i = 0;
     renderCarousel();
   }
