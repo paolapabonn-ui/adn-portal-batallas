@@ -4,22 +4,24 @@
  * Hoja "Batallas"      → id | fecha | hora | nivel | creador1 | creador2 | estado | link | ganador
  * Hoja "Creadores"     → usuario | nombre | nivel        (lista de creadores de ADN y su nivel)
  * Hoja "Niveles"       → nivel | nombre                 (nombres que se muestran en el portal)
- * Hoja "Inscripciones" → fecha_registro | batalla_id | usuario | nivel | whatsapp | acepto_normativas
+ * Hoja "Inscripciones" → fecha_registro | batalla_id | usuario | nivel | link_tiktok | whatsapp | acepto_normativas
  *
  * estado: abierta | por_confirmar | confirmada | en_vivo | terminada | cancelada
  * Una batalla "abierta" con creador2 vacío aparece con cupo en el portal.
  *
  * Reglas de nivel:
- *  - Solo se pueden inscribir creadores que estén en la hoja "Creadores".
+ *  - El creador elige su nivel en el formulario. Si está en la hoja "Creadores",
+ *    el nivel que elija debe coincidir con el de la hoja.
+ *  - Con VERIFICAR_CREADORES = true, solo se inscriben los que están en "Creadores".
  *  - El nivel del creador debe estar a una distancia máxima de TOLERANCIA_NIVEL
  *    del nivel de la batalla (0 = exactamente el mismo nivel).
  *
  * El portal SOLO lee Batallas y Niveles. Los WhatsApp quedan privados en Inscripciones.
  */
 
-var ZONA = 'America/Caracas';
+var ZONA = 'America/El_Salvador';
 var TOLERANCIA_NIVEL = 0;          // 0 = mismo nivel; 1 = se permite un nivel arriba o abajo
-var VERIFICAR_CREADORES = true;    // true = solo creadores de la hoja "Creadores" pueden inscribirse
+var VERIFICAR_CREADORES = false;   // true = solo creadores de la hoja "Creadores" pueden inscribirse
 var COLS = ['id', 'fecha', 'hora', 'nivel', 'creador1', 'creador2', 'estado', 'link', 'ganador'];
 
 // ---------- configuración inicial ----------
@@ -32,7 +34,7 @@ function setup() {
   if (n.getLastRow() === 1) {
     n.getRange(2, 1, 6, 2).setValues([[1, 'Nivel 1'], [2, 'Nivel 2'], [3, 'Nivel 3'], [4, 'Nivel 4'], [5, 'Nivel 5'], [6, 'Nivel 6']]);
   }
-  hoja_('Inscripciones', ['fecha_registro', 'batalla_id', 'usuario', 'nivel', 'whatsapp', 'acepto_normativas']);
+  hoja_('Inscripciones', ['fecha_registro', 'batalla_id', 'usuario', 'nivel', 'link_tiktok', 'whatsapp', 'acepto_normativas']);
   var h1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');
   if (h1 && ss.getSheets().length > 1 && h1.getLastRow() === 0) ss.deleteSheet(h1);
 }
@@ -151,6 +153,10 @@ function doPost(e) {
     var wa = String(p.whatsapp || '').trim();
     if (!/^@[a-z0-9._]{2,30}$/.test(usuario)) return json_({ ok: false, error: 'Usuario de TikTok no válido.' });
     if (wa.replace(/\D/g, '').length < 8) return json_({ ok: false, error: 'WhatsApp no válido.' });
+    var link = String(p.link || '').trim();
+    if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(link)) return json_({ ok: false, error: 'Pega el link de tu perfil de TikTok (por ejemplo https://www.tiktok.com/@tuusuario).' });
+    var nivelElegido = parseInt(p.nivel, 10);
+    if (!nivelElegido) return json_({ ok: false, error: 'Elige tu nivel.' });
 
     var b = batallas_().filter(function (o) { return o.id === String(p.id); })[0];
     if (!b) return json_({ ok: false, error: 'Esa batalla ya no existe.' });
@@ -158,10 +164,11 @@ function doPost(e) {
     if (arroba_(b.creador1) === usuario) return json_({ ok: false, error: 'No puedes batallar contra ti mismo.' });
 
     var c = creador_(usuario);
+    var nom = {}; niveles_().forEach(function (n) { nom[n.nivel] = n.nombre; });
     if (VERIFICAR_CREADORES && !c) return json_({ ok: false, error: 'Tu usuario no está en la lista de creadores de ADN. Escríbele a tu agente para que te agregue.' });
-    var nivelC = c ? Number(c.nivel) : NaN, nivelB = Number(b.nivel);
-    if (c && nivelB && Math.abs(nivelC - nivelB) > TOLERANCIA_NIVEL) {
-      var nom = {}; niveles_().forEach(function (n) { nom[n.nivel] = n.nombre; });
+    if (c && Number(c.nivel) && Number(c.nivel) !== nivelElegido) return json_({ ok: false, error: 'Según ADN tu nivel es ' + (nom[Number(c.nivel)] || 'Nivel ' + c.nivel) + '. Elige ese nivel.' });
+    var nivelC = c && Number(c.nivel) ? Number(c.nivel) : nivelElegido, nivelB = Number(b.nivel);
+    if (nivelB && Math.abs(nivelC - nivelB) > TOLERANCIA_NIVEL) {
       return json_({ ok: false, error: 'Esta batalla es para ' + (nom[nivelB] || 'Nivel ' + nivelB) + ' y tú estás en ' + (nom[nivelC] || 'Nivel ' + nivelC) + '. Elige una batalla de tu nivel.' });
     }
 
@@ -173,7 +180,7 @@ function doPost(e) {
     // El apóstrofo guarda el número como texto (evita que Sheets lo convierta)
     var ins = SpreadsheetApp.getActive().getSheetByName('Inscripciones');
     var ih = ins.getRange(1, 1, 1, ins.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
-    var val = { fecha_registro: new Date(), batalla_id: b.id, usuario: usuario, nivel: c ? c.nivel : '', whatsapp: "'" + wa, acepto_normativas: 'sí' };
+    var val = { fecha_registro: new Date(), batalla_id: b.id, usuario: usuario, nivel: nivelC, link_tiktok: link, whatsapp: "'" + wa, acepto_normativas: 'sí' };
     ins.appendRow(ih.map(function (h) { return val.hasOwnProperty(h) ? val[h] : ''; }));
     return json_({ ok: true });
   } catch (err) {
