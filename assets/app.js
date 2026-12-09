@@ -109,11 +109,22 @@
     return fetch(API + (API.indexOf("?") > -1 ? "&" : "?") + "action=batallas&t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j.niveles && j.niveles.length) { state.niveles = j.niveles.map(function (n) { return { nivel: parseInt(n.nivel, 10), nombre: n.nombre }; }); }
-        if (typeof j.tolerancia === "number") state.tol = j.tolerancia;
-        return (j.batallas || []).map(norm).filter(function (b) { return b.fecha; });
+        if (!j || !j.ok) return null;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch (e) {}
+        return parseApi(j);
       })
       .catch(function () { return null; });
+  }
+  // Guardamos la última respuesta para mostrar el portal al instante en la próxima visita.
+  var CACHE_KEY = "adn-batallas-v1";
+  function parseApi(j) {
+    if (j.niveles && j.niveles.length) { state.niveles = j.niveles.map(function (n) { return { nivel: parseInt(n.nivel, 10), nombre: n.nombre }; }); }
+    if (typeof j.tolerancia === "number") state.tol = j.tolerancia;
+    return (j.batallas || []).map(norm).filter(function (b) { return b.fecha; });
+  }
+  function cached() {
+    if (DEMO) return null;
+    try { var j = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); return j && j.ok ? parseApi(j) : null; } catch (e) { return null; }
   }
 
   // ---------- portada ----------
@@ -497,12 +508,18 @@
     });
   }
 
+  function paintAll(all) {
+    state.all = all;
+    renderLevelChips(); fillNivelSelect(); renderHero(all); fillSelects(); applyFilters(); renderCalendar();
+  }
   function refresh() {
     return load().then(function (all) {
       var warn = document.getElementById("load-error");
-      if (all === null) { if (warn) warn.hidden = false; all = []; }
-      state.all = all;
-      renderLevelChips(); fillNivelSelect(); renderHero(all); fillSelects(); applyFilters(); renderCalendar();
+      if (all === null) {
+        if (state.all.length) return; // seguimos mostrando lo último que teníamos
+        if (warn) warn.hidden = false; all = [];
+      } else if (warn) warn.hidden = true;
+      paintAll(all);
     });
   }
 
@@ -640,6 +657,8 @@
     var demo = document.getElementById("demo-banner");
     if (demo) demo.hidden = !DEMO;
     setupHome(); setupForm(); setupCalendar(); setupDatePop();
+    var prev = cached();
+    if (prev) { paintAll(prev); if (window.ADNLoader) window.ADNLoader.done(); }
     refresh().then(function () { if (window.ADNLoader) window.ADNLoader.done(); });
     setInterval(refresh, 60000);
   });

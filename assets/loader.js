@@ -6,7 +6,7 @@
   if (!el) return;
   var NS = "http://www.w3.org/2000/svg";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var start = performance.now(), closed = false, raf = 0, MIN = 1400, level = 0, ready = false;
+  var start = performance.now(), closed = false, raf = 0, MIN = 1100, level = 0, ready = false;
   var fills = el.querySelectorAll(".adn-word .fill");
   document.documentElement.classList.add("adn-loading");
 
