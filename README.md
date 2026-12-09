@@ -32,7 +32,7 @@ Mientras `assets/config.js` no tenga `API_URL`, el portal funciona en **modo dem
 - **Al terminar:** cambia el estado a `terminada` y escribe el ganador en `ganador`.
 - **Si se cancela:** cambia el estado a `cancelada`.
 
-Las horas se escriben en hora de Caracas (UTC−4) y en formato 24 h (`20:00`).
+Las horas se escriben en hora de El Salvador (UTC−6) y en formato 24 h (`20:00`).
 
 ## Niveles
 

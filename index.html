@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Kaushan+Script&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=5">
+<link rel="stylesheet" href="assets/styles.css?v=7">
 </head>
 <body>
 
@@ -106,7 +106,7 @@
       <span class="script">Es muy fácil</span>
       <h2>Inscríbete a una batalla</h2>
       <div class="step"><i>1</i><div><b>Busca una batalla con cupo</b><span>Las que tienen el círculo amarillo con + esperan rival.</span></div></div>
-      <div class="step"><i>2</i><div><b>Escribe tu usuario</b><span>Revisamos tu nivel y te mostramos solo batallas de tu nivel.</span></div></div>
+      <div class="step"><i>2</i><div><b>Deja tus datos y elige tu nivel</b><span>Tu usuario, el link de tu TikTok y tu nivel. Solo verás batallas de tu nivel.</span></div></div>
       <div class="step"><i>3</i><div><b>ADN confirma tu lugar</b><span>Te llega el recordatorio antes de salir en vivo.</span></div></div>
     </div>
     <form class="form" id="signup-form" novalidate>
@@ -114,8 +114,16 @@
         <label class="field">Usuario de TikTok
           <input name="usuario" type="text" placeholder="@tuusuario" autocomplete="username" required>
         </label>
+        <label class="field">Link de tu perfil de TikTok
+          <input name="link" type="url" inputmode="url" placeholder="https://www.tiktok.com/@tuusuario" required>
+        </label>
+      </div>
+      <div class="fields-row">
+        <label class="field">Tu nivel
+          <select name="nivel" id="f-nivel-sel" required><option value="">Elige tu nivel…</option></select>
+        </label>
         <label class="field">WhatsApp
-          <input name="whatsapp" type="tel" placeholder="+58 412 000 0000" autocomplete="tel" required>
+          <input name="whatsapp" type="tel" placeholder="+503 7000 0000" autocomplete="tel" required>
         </label>
       </div>
       <p class="lvl-info" id="f-nivel" hidden aria-live="polite"></p>
@@ -144,8 +152,8 @@
   <small>Horarios en hora de <span data-zona></span>. La decisión final sobre sanciones la tiene TikTok.</small>
 </footer>
 
-<script src="assets/config.js?v=5"></script>
-<script src="assets/app.js?v=5"></script>
-<script src="assets/fx.js?v=5"></script>
+<script src="assets/config.js?v=7"></script>
+<script src="assets/app.js?v=7"></script>
+<script src="assets/fx.js?v=7"></script>
 </body>
 </html>
