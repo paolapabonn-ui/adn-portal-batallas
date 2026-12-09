@@ -441,3 +441,5 @@ a.tt:hover{color:var(--red)}
 .h-slot.sel{background:var(--blue);color:#fff}.h-slot.sel small{color:#DCE4F7}
 .h-slot:disabled{opacity:.35;cursor:default}
 @media (max-width:960px){.hpop{left:0;right:auto}}
+.sx-logo{background:#fff;border-radius:22px;padding:14px 22px;margin-bottom:14px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.sx-logo img{display:block;width:150px;height:auto}
