@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Kaushan+Script&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/styles.css?v=7">
+<link rel="stylesheet" href="assets/styles.css?v=9">
 </head>
 <body>
 
@@ -105,9 +105,9 @@
     <div class="steps">
       <span class="script">Es muy fácil</span>
       <h2>Inscríbete a una batalla</h2>
-      <div class="step"><i>1</i><div><b>Busca una batalla con cupo</b><span>Las que tienen el círculo amarillo con + esperan rival.</span></div></div>
+      <div class="step"><i>1</i><div><b>Únete o propón tu batalla</b><span>Elige una con cupo (círculo amarillo con +) o propón la fecha y hora que quieras.</span></div></div>
       <div class="step"><i>2</i><div><b>Deja tus datos y elige tu nivel</b><span>Tu usuario, el link de tu TikTok y tu nivel. Solo verás batallas de tu nivel.</span></div></div>
-      <div class="step"><i>3</i><div><b>ADN confirma tu lugar</b><span>Te llega el recordatorio antes de salir en vivo.</span></div></div>
+      <div class="step"><i>3</i><div><b>ADN confirma</b><span>Revisamos tu inscripción o tu propuesta y te avisamos por WhatsApp.</span></div></div>
     </div>
     <form class="form" id="signup-form" novalidate>
       <div class="fields-row">
@@ -126,10 +126,38 @@
           <input name="whatsapp" type="tel" placeholder="+503 7000 0000" autocomplete="tel" required>
         </label>
       </div>
+      <fieldset class="seg-field">
+        <legend>Potenciadores</legend>
+        <div class="seg">
+          <label><input type="radio" name="potenciadores" value="con" required><span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+            Con potenciadores</span></label>
+          <label><input type="radio" name="potenciadores" value="sin"><span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+            Sin potenciadores</span></label>
+        </div>
+      </fieldset>
       <p class="lvl-info" id="f-nivel" hidden aria-live="polite"></p>
-      <label class="field">Batalla
-        <select name="batalla" id="f-batalla" required><option value="">Cargando batallas…</option></select>
-      </label>
+      <fieldset class="seg-field">
+        <legend>¿Qué quieres hacer?</legend>
+        <div class="seg seg-modo">
+          <label><input type="radio" name="modo" value="unirme" checked><span>Unirme a una batalla con cupo</span></label>
+          <label><input type="radio" name="modo" value="nueva"><span>Proponer fecha y hora</span></label>
+        </div>
+      </fieldset>
+      <div id="modo-unirme">
+        <label class="field">Batalla
+          <select name="batalla" id="f-batalla"><option value="">Cargando batallas…</option></select>
+        </label>
+      </div>
+      <div id="modo-nueva" class="fields-row" hidden>
+        <label class="field">Fecha
+          <input name="fecha" id="f-fecha" type="date">
+        </label>
+        <label class="field">Hora (El Salvador)
+          <select name="hora" id="f-hora"><option value="">Elige la hora…</option></select>
+        </label>
+      </div>
       <label class="check">
         <input name="acepto" type="checkbox" required>
         <span>Leí las <a href="normativas.html">Normativas de TikTok LIVE</a> y me comprometo a cumplirlas durante la batalla.</span>
@@ -152,8 +180,8 @@
   <small>Horarios en hora de <span data-zona></span>. La decisión final sobre sanciones la tiene TikTok.</small>
 </footer>
 
-<script src="assets/config.js?v=7"></script>
-<script src="assets/app.js?v=7"></script>
-<script src="assets/fx.js?v=7"></script>
+<script src="assets/config.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
+<script src="assets/fx.js?v=9"></script>
 </body>
 </html>
