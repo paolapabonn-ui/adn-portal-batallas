@@ -739,12 +739,39 @@
     });
   }
 
+  // ---------- menú fijo arriba ----------
+  function setupHeader() {
+    var h = document.querySelector(".site-header");
+    if (!h) return;
+    var sp = document.createElement("div");
+    sp.className = "header-spacer"; sp.setAttribute("aria-hidden", "true");
+    h.parentNode.insertBefore(sp, h);
+    function fit() { sp.style.height = h.offsetHeight + "px"; }
+    h.classList.add("hdr-fixed"); fit();
+    window.addEventListener("resize", fit);
+    var on = false;
+    function chk() { var s = window.scrollY > 8; if (s !== on) { on = s; h.classList.toggle("scrolled", s); } }
+    window.addEventListener("scroll", chk, { passive: true }); chk();
+  }
+  // ---------- botón para volver arriba ----------
+  function setupTopBtn() {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "to-top"; b.setAttribute("aria-label", "Volver arriba"); b.hidden = true;
+    b.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    document.body.appendChild(b);
+    var smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    b.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" }); });
+    function chk() { var show = window.scrollY > Math.min(250, window.innerHeight * 0.4); if (b.hidden === show) { b.hidden = !show; } }
+    window.addEventListener("scroll", chk, { passive: true }); chk();
+  }
+
   // ---------- inicio ----------
   document.addEventListener("DOMContentLoaded", function () {
     var z = document.querySelectorAll("[data-zona]");
     for (var k = 0; k < z.length; k++) z[k].textContent = CFG.ZONA_NOMBRE || "";
     var demo = document.getElementById("demo-banner");
     if (demo) demo.hidden = !DEMO;
+    setupHeader(); setupTopBtn();
     setupHome(); setupForm(); setupCalendar(); setupDatePop();
     var prev = cached();
     if (prev) { paintAll(prev); if (window.ADNLoader) window.ADNLoader.done(); }
