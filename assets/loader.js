@@ -6,7 +6,7 @@
   if (!el) return;
   var NS = "http://www.w3.org/2000/svg";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var start = performance.now(), closed = false, raf = 0, MIN = 4000, level = 0, ready = false;
+  var start = performance.now(), closed = false, raf = 0, MIN = 1400, level = 0, ready = false;
   var fills = el.querySelectorAll(".adn-word .fill");
   document.documentElement.classList.add("adn-loading");
 
@@ -54,7 +54,7 @@
   function done() {
     if (closed) return; closed = true;
     ready = true;
-    var wait = Math.max(0, MIN - (performance.now() - start)) + 350;
+    var wait = Math.max(0, MIN - (performance.now() - start)) + 200;
     setTimeout(function () {
       el.classList.add("done");
       document.documentElement.classList.remove("adn-loading");
@@ -62,5 +62,5 @@
     }, wait);
   }
   window.ADNLoader = { done: done };
-  setTimeout(done, 9000); // por si la hoja tarda demasiado
+  setTimeout(done, 5000); // por si la hoja tarda demasiado
 })();

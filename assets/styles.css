@@ -402,3 +402,10 @@ a.tt:hover{color:var(--red)}
 .sx-note{font-size:13px;color:#6A7090;margin:14px 0 0}
 @media (max-width:960px){.sx{grid-template-columns:1fr}.sx-side{padding:40px 24px}.sx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.sx-grid{grid-template-columns:1fr}.sx{border-radius:24px}.sx-btn[type=submit]{width:100%}}
+
+.paises{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:12px;padding:10px 6px;border-radius:16px;background:rgba(255,255,255,.06)}
+.paises div{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.paises span{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:var(--muted-on-dark)}
+.paises b{font-family:Montserrat,sans-serif;font-weight:800;font-size:13px;color:#fff;white-space:nowrap}
+.pot-line{margin:8px 0 0;text-align:center;font-size:12px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--yellow)}
+@media (max-width:420px){.paises{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:8px}}

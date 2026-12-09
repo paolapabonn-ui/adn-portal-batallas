@@ -58,7 +58,8 @@
       nivel: parseInt(b.nivel, 10) || 0,
       potenciadores: String(b.potenciadores || "").trim().toLowerCase(),
       foto1: fotoUrl(b.foto1),
-      foto2: fotoUrl(b.foto2)
+      foto2: fotoUrl(b.foto2),
+      destacada: /^(si|sí|x|1|true)$/i.test(String(b.destacada || "").trim())
     };
   }
   function fotoUrl(u) { u = String(u || "").trim(); return /^(https:\/\/|assets\/fotos\/)[^"'<>\s]+$/i.test(u) ? u : ""; }
@@ -139,7 +140,9 @@
     if (!box) return;
     var up = upcoming(all);
     var live = up.filter(function (b) { return b.estado === "en_vivo"; });
-    var b = live[0] || up.filter(function (x) { return startOf(x) > new Date(); })[0];
+    var fut = up.filter(function (x) { return startOf(x) > new Date(); });
+    var pin = up.filter(function (x) { return x.destacada && (x.estado === "en_vivo" || startOf(x) > new Date()); })[0];
+    var b = pin || live[0] || fut[0];
     var st = document.getElementById("stat-live"), so = document.getElementById("stat-open"), sw = document.getElementById("stat-week");
     if (st) st.textContent = live.length;
     if (so) so.textContent = up.filter(isOpen).length;
@@ -169,10 +172,22 @@
       '<div class="vs-mark"><svg aria-hidden="true" width="80" height="120" viewBox="0 0 80 120"><path d="M48 2 L12 66 H36 L26 118 L70 46 H44 Z" fill="#E1262D"/></svg><b>VS</b></div>' +
       '<div class="fighter">' + right + "</div></div>" +
       (isLive ? '<div class="info-strip" id="hero-time"></div>' : '<div class="timer" id="hero-time"></div>') +
+      paisesHtml(b) +
       '<div class="row-btns">' + main + others + "</div>";
     tickHero(b, isLive);
     clearInterval(state.heroTimer);
     state.heroTimer = setInterval(function () { tickHero(b, isLive); }, 1000);
+  }
+  // Hora de la batalla en otros países (como en los flyers).
+  var PAISES = [["El Salvador", "America/El_Salvador"], ["Venezuela", "America/Caracas"], ["Colombia", "America/Bogota"], ["Perú", "America/Lima"], ["USA (Este)", "America/New_York"]];
+  function paisesHtml(b) {
+    var t = startOf(b);
+    try {
+      return '<div class="paises">' + PAISES.map(function (p) {
+        var h = new Intl.DateTimeFormat("es", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: p[1] }).format(t).replace(/\s*a\.?\s*m\.?/i, " AM").replace(/\s*p\.?\s*m\.?/i, " PM");
+        return "<div><span>" + esc(p[0]) + "</span><b>" + esc(h) + "</b></div>";
+      }).join("") + "</div>" + (b.potenciadores ? '<p class="pot-line">' + (b.potenciadores === "con" ? "⚡ Con potenciadores" : "Sin potenciadores") + "</p>" : "");
+    } catch (e) { return ""; }
   }
   function tickHero(b, isLive) {
     var el = document.getElementById("hero-time"); if (!el) return;
