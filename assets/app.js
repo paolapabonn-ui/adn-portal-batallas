@@ -530,7 +530,7 @@
     var demo = document.getElementById("demo-banner");
     if (demo) demo.hidden = !DEMO;
     setupHome(); setupForm(); setupCalendar(); setupDatePop();
-    refresh();
+    refresh().then(function () { if (window.ADNLoader) window.ADNLoader.done(); });
     setInterval(refresh, 60000);
   });
 })();
