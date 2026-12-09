@@ -189,16 +189,10 @@
     clearInterval(state.heroTimer);
     state.heroTimer = setInterval(function () { tickHero(b, isLive); }, 1000);
   }
-  // Hora de la batalla en otros países (como en los flyers).
-  var PAISES = [["El Salvador", "America/El_Salvador"], ["Venezuela", "America/Caracas"], ["Colombia", "America/Bogota"], ["Perú", "America/Lima"], ["USA (Este)", "America/New_York"]];
+  // Hora de El Salvador con su bandera.
+  var FLAG_SV = '<svg class="flag" width="30" height="20" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="3" fill="#0F47AF"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><circle cx="15" cy="10" r="2.2" fill="none" stroke="#C9A227" stroke-width=".9"/></svg>';
   function paisesHtml(b) {
-    var t = startOf(b);
-    try {
-      return '<div class="paises">' + PAISES.map(function (p) {
-        var h = new Intl.DateTimeFormat("es", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: p[1] }).format(t).replace(/\s*a\.?\s*m\.?/i, " AM").replace(/\s*p\.?\s*m\.?/i, " PM");
-        return "<div><span>" + esc(p[0]) + "</span><b>" + esc(h) + "</b></div>";
-      }).join("") + "</div>" + (b.potenciadores ? '<p class="pot-line">' + (b.potenciadores === "con" ? "⚡ Con potenciadores" : "Sin potenciadores") + "</p>" : "");
-    } catch (e) { return ""; }
+    return '<div class="hora-sv">' + FLAG_SV + "<span>El Salvador</span><b>" + esc(hora12(b.hora)) + "</b></div>";
   }
   function tickHero(b, isLive) {
     var el = document.getElementById("hero-time"); if (!el) return;
@@ -291,11 +285,15 @@
     var sel = document.getElementById("f-batalla");
     if (sel) {
       var prev = sel.value;
-      var open = state.miNivel ? upcoming(state.all).filter(isOpen).filter(compatible) : [];
-      sel.innerHTML = '<option value="nueva">Proponer fecha nueva</option>' + open.map(function (b) {
-        var di = dayInfo(b.fecha);
-        return '<option value="' + esc(b.id) + '">Vs ' + esc(b.creador1) + " · " + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes.toLowerCase() + " · " + hora12(b.hora) + "</option>";
-      }).join("");
+      var open = upcoming(state.all).filter(isOpen).filter(function (b) { return state.miNivel ? compatible(b) : !state.miUsuario || b.creador1.toLowerCase() !== state.miUsuario; });
+      sel.innerHTML = '<option value="nueva">No, propongo mi fecha y hora</option>' + (open.length
+        ? '<optgroup label="Batallas con cupo' + (state.miNivel ? " de tu nivel" : "") + '">' + open.map(function (b) {
+            var di = dayInfo(b.fecha);
+            return '<option value="' + esc(b.id) + '">Sí, vs ' + esc(b.creador1) + " · " + di.num + " " + di.mes.toLowerCase() + " · " + hora12(b.hora) + (!state.miNivel && b.nivel ? " · " + esc(nivelNombre(b.nivel)) : "") + "</option>";
+          }).join("") + "</optgroup>"
+        : '<option value="" disabled>No hay batallas con cupo' + (state.miNivel ? " de tu nivel" : "") + " ahora</option>");
+      var hint = document.getElementById("f-bat-hint");
+      if (hint) hint.textContent = open.length ? "Hay " + open.length + (open.length === 1 ? " batalla con cupo" : " batallas con cupo") + (state.miNivel ? " para tu nivel" : "") + ". Elige una o propón tu fecha." : "No hay cupos abiertos ahora: propón tu fecha y hora.";
       if (prev && sel.querySelector('option[value="' + prev.replace(/"/g, "") + '"]')) sel.value = prev;
       if (window.ADNSyncBatalla) window.ADNSyncBatalla();
     }
@@ -424,27 +422,87 @@
     if (!form) return;
     var msg = document.getElementById("f-msg");
     var horaSel = document.getElementById("f-hora"), fechaIn = document.getElementById("f-fecha"), batSel = document.getElementById("f-batalla");
-    var hs = '<option value="">Elige la hora</option>';
-    for (var hh = 10; hh <= 23; hh++) for (var mm = 0; mm < 60; mm += 30) {
-      var hv = (hh < 10 ? "0" : "") + hh + ":" + (mm ? "30" : "00");
-      hs += '<option value="' + hv + '">' + hora12(hv) + "</option>";
+    // ---- selector de hora bonito ----
+    var hBtn = document.getElementById("f-hora-btn"), hPop = document.getElementById("f-hora-pop"), hTxt = document.getElementById("f-hora-txt");
+    function setHora(v) { horaSel.value = v; hTxt.textContent = v ? hora12(v) : "Elige la hora"; hBtn.classList.toggle("has-val", !!v); }
+    function slots(a, b) { var r = []; for (var hh = a; hh <= b; hh++) [0, 30].forEach(function (mm) { r.push((hh < 10 ? "0" : "") + hh + ":" + (mm ? "30" : "00")); }); return r; }
+    var GRUPOS = [["☀️ Mañana", slots(10, 11)], ["🌤️ Tarde", slots(12, 17)], ["🌙 Noche", slots(18, 23)]];
+    function renderHPop() {
+      var hoy = fechaIn.value === todayStr(), ahora = new Date();
+      hPop.innerHTML = GRUPOS.map(function (g) {
+        return '<div class="h-grp"><b>' + g[0] + '</b><div class="h-grid">' + g[1].map(function (v) {
+          var pasada = hoy && startOf({ fecha: fechaIn.value, hora: v }) < ahora;
+          return '<button type="button" class="h-slot' + (v === horaSel.value ? " sel" : "") + '" data-h="' + v + '"' + (pasada ? " disabled" : "") + (v === horaSel.value ? ' aria-pressed="true"' : "") + ">" + hora12(v).replace(" ", "<small>") + "</small></button>";
+        }).join("") + "</div></div>";
+      }).join("");
     }
-    horaSel.innerHTML = hs;
-    fechaIn.min = todayStr(); fechaIn.max = addDays(todayStr(), 60);
+    function openHPop(on) {
+      hPop.hidden = !on; hBtn.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) { renderHPop(); var x = hPop.querySelector(".h-slot.sel") || hPop.querySelector('.h-slot[data-h="20:00"]:not(:disabled)') || hPop.querySelector(".h-slot:not(:disabled)"); if (x) { x.focus({ preventScroll: true }); hPop.scrollTop = Math.max(0, x.offsetTop - 70); } }
+    }
+    hBtn.addEventListener("click", function () { openHPop(hPop.hidden); });
+    hPop.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-h]"); if (!t || t.disabled) return;
+      setHora(t.getAttribute("data-h")); msg.hidden = true; openHPop(false); hBtn.focus();
+    });
+    document.addEventListener("click", function (e) { if (!hPop.hidden && !e.target.closest(".hpick")) openHPop(false); });
+    document.addEventListener("keydown", function (e) { if (!hPop.hidden && e.key === "Escape") { openHPop(false); hBtn.focus(); } });
+    // ---- calendario bonito para la fecha ----
+    var fBtn = document.getElementById("f-fecha-btn"), fPop = document.getElementById("f-fecha-pop"), fTxt = document.getElementById("f-fecha-txt");
+    var fp = { open: false, month: null }, MAXF = addDays(todayStr(), 60);
+    function setFecha(f) { fechaIn.value = f; fTxt.textContent = f ? (function (di) { return DIAS_CORTO[di.dow].charAt(0) + DIAS_CORTO[di.dow].slice(1).toLowerCase() + " " + di.num + " " + di.mes.toLowerCase(); })(dayInfo(f)) : "Elige el día"; fBtn.classList.toggle("has-val", !!f); }
+    function renderFPop() {
+      var t = todayStr(), sel = fechaIn.value;
+      if (!fp.month) fp.month = (sel || t).slice(0, 7);
+      var d0 = new Date(fp.month + "-01T00:00:00Z"), y = d0.getUTCFullYear(), m = d0.getUTCMonth();
+      var days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), lead = (d0.getUTCDay() + 6) % 7;
+      var has = {};
+      state.all.forEach(function (b) { if (b.estado !== "cancelada" && b.estado !== "terminada" && b.estado !== "solicitada") has[b.fecha] = 1; });
+      var html = '<div class="datepop-head"><button type="button" data-fp="prev" aria-label="Mes anterior"' + (fp.month > t.slice(0, 7) ? "" : " disabled") + '><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+        "<b>" + MESES_LARGO[m] + " " + y + "</b>" +
+        '<button type="button" data-fp="next" aria-label="Mes siguiente"' + (fp.month < MAXF.slice(0, 7) ? "" : " disabled") + '><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>' +
+        '<div class="dp-grid">' + ["L", "M", "M", "J", "V", "S", "D"].map(function (w) { return '<span class="wd" aria-hidden="true">' + w + "</span>"; }).join("");
+      for (var k = 0; k < lead; k++) html += "<span></span>";
+      for (var n = 1; n <= days; n++) {
+        var f = fp.month + "-" + (n < 10 ? "0" + n : n);
+        html += '<button type="button" class="dp-day' + (f === t ? " today" : "") + (f === sel ? " sel" : "") + (has[f] ? " has" : "") + '" data-fp-day="' + f + '" aria-label="' + esc(diaLabel(f)) + '"' + (f < t || f > MAXF ? " disabled" : "") + (f === sel ? ' aria-pressed="true"' : "") + ">" + n + "</button>";
+      }
+      html += '</div><div class="dp-legend"><i aria-hidden="true"></i>Días que ya tienen batallas</div>' +
+        '<div class="dp-foot"><button type="button" data-fp="today" class="dp-hoy">Hoy</button><button type="button" data-fp="tomorrow">Mañana</button></div>';
+      fPop.innerHTML = html;
+    }
+    function openFPop(on) {
+      fp.open = on; fPop.hidden = !on; fBtn.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on) { fp.month = null; renderFPop(); var x = fPop.querySelector(".dp-day.sel") || fPop.querySelector(".dp-day.today") || fPop.querySelector(".dp-day:not(:disabled)"); if (x) x.focus(); }
+    }
+    fBtn.addEventListener("click", function () { openFPop(!fp.open); });
+    fPop.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-fp],[data-fp-day]"); if (!t || t.disabled) return;
+      var a = t.getAttribute("data-fp");
+      if (a === "prev" || a === "next") { var d = new Date(fp.month + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + (a === "next" ? 1 : -1)); fp.month = ymd(d).slice(0, 7); renderFPop(); return; }
+      setFecha(a === "today" ? todayStr() : a === "tomorrow" ? addDays(todayStr(), 1) : t.getAttribute("data-fp-day"));
+      msg.hidden = true; openFPop(false); fBtn.focus();
+    });
+    document.addEventListener("click", function (e) { if (fp.open && !e.target.closest(".fpick")) openFPop(false); });
+    document.addEventListener("keydown", function (e) { if (fp.open && e.key === "Escape") { openFPop(false); fBtn.focus(); } });
     // Si elige una batalla existente, la fecha y la hora se llenan solas.
     function syncBatalla() {
       var b = state.all.filter(function (x) { return x.id === batSel.value; })[0];
       var nueva = !b;
-      fechaIn.disabled = horaSel.disabled = !nueva;
+      fBtn.disabled = hBtn.disabled = !nueva;
       if (b) {
-        fechaIn.value = b.fecha;
-        if (!horaSel.querySelector('option[value="' + b.hora + '"]')) horaSel.insertAdjacentHTML("beforeend", '<option value="' + esc(b.hora) + '">' + hora12(b.hora) + "</option>");
-        horaSel.value = b.hora;
-      } else if (fechaIn.dataset.auto) { fechaIn.value = ""; horaSel.value = ""; }
+        setFecha(b.fecha);
+        setHora(b.hora);
+      } else if (fechaIn.dataset.auto) { setFecha(""); setHora(""); }
       fechaIn.dataset.auto = b ? "1" : "";
     }
     window.ADNSyncBatalla = syncBatalla;
-    batSel.addEventListener("change", function () { msg.hidden = true; syncBatalla(); });
+    batSel.addEventListener("change", function () {
+      msg.hidden = true;
+      var b = state.all.filter(function (x) { return x.id === batSel.value; })[0];
+      if (b && b.nivel && !form.nivel.value && !state.nivelRegistrado) { form.nivel.value = String(b.nivel); state.miNivel = b.nivel; }
+      syncBatalla();
+    });
     form.nivel.addEventListener("change", function () {
       state.miNivel = parseInt(form.nivel.value, 10) || 0;
       var out = document.getElementById("f-nivel");
@@ -497,7 +555,7 @@
         .then(function (j) {
           if (j.ok) {
             var okMsg = m === "nueva" ? "¡Listo! Enviamos tu propuesta para el " + dayInfo(fecha).num + " " + dayInfo(fecha).mes.toLowerCase() + " a las " + hora12(hora) + ". ADN la revisa y te avisa por WhatsApp." : "¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.";
-            form.reset(); form.nivel.value = ""; fillNivelSelect();
+            form.reset(); setFecha(""); setHora(""); form.nivel.value = ""; fillNivelSelect();
             state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true;
             fillSelects(); syncBatalla(); show(okMsg, true); return refresh();
           }
