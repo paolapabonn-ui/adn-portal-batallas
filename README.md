@@ -21,9 +21,9 @@ Mientras `assets/config.js` no tenga `API_URL`, el portal funciona en **modo dem
 
 ## Cómo se maneja el día a día (en la hoja "Batallas")
 
-| id | fecha | hora | creador1 | creador2 | estado | link | ganador |
-|---|---|---|---|---|---|---|---|
-| B1 | 2026-12-10 | 19:30 | @dani.beats |  | abierta |  |  |
+| id | fecha | hora | nivel | creador1 | creador2 | estado | link | ganador |
+|---|---|---|---|---|---|---|---|---|
+| B5 | 2026-12-10 | 19:30 | 3 | @dani.beats |  | abierta |  |  |
 
 - **Batalla con cupo:** `estado = abierta` y `creador2` vacío.
 - **Cuando alguien se inscribe:** el portal llena `creador2` y cambia el estado a `por_confirmar`. El WhatsApp de la persona queda guardado en la hoja **Inscripciones**, que no es pública.
@@ -33,3 +33,12 @@ Mientras `assets/config.js` no tenga `API_URL`, el portal funciona en **modo dem
 - **Si se cancela:** cambia el estado a `cancelada`.
 
 Las horas se escriben en hora de Caracas (UTC−4) y en formato 24 h (`20:00`).
+
+## Niveles
+
+- **Pestaña "Niveles":** aquí van los nombres de los niveles. La columna `nivel` lleva el número y la columna `nombre` lleva el nombre que ve la gente. Si cambias un nombre aquí, el portal lo muestra al instante.
+- **Pestaña "Creadores":** aquí va la lista de creadores de ADN, con `usuario`, `nombre` y `nivel`. **Solo los creadores de esta lista pueden inscribirse.**
+- **Cada batalla** lleva un `nivel`. Un creador solo puede inscribirse en batallas de su mismo nivel. Para permitir un nivel arriba o abajo, cambia `TOLERANCIA_NIVEL` a `1` en el script.
+- **En el portal:** hay botones para filtrar las batallas por nivel. Al escribir su usuario en el formulario, el creador ve su nivel y solo las batallas compatibles.
+- **Datos de ejemplo:** la función `cargarEjemplos` del script **borra** las batallas y los creadores actuales y carga ejemplos nuevos. Úsala solo para pruebas.
+- **Después de cambiar el script:** ve a **Implementar → Gestionar implementaciones → editar → Versión nueva**. Así la URL se mantiene.
