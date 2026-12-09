@@ -55,7 +55,8 @@
       estado: String(b.estado || "abierta").trim().toLowerCase().replace(/\s+/g, "_"),
       link: String(b.link || "").trim(),
       ganador: String(b.ganador || "").trim(),
-      nivel: parseInt(b.nivel, 10) || 0
+      nivel: parseInt(b.nivel, 10) || 0,
+      potenciadores: String(b.potenciadores || "").trim().toLowerCase()
     };
   }
   function isOpen(b) { return b.estado === "abierta" && !b.creador2; }
@@ -105,7 +106,7 @@
 
   function upcoming(all) {
     var t = todayStr();
-    return all.filter(function (b) { return b.estado !== "terminada" && b.estado !== "cancelada" && b.fecha >= t; })
+    return all.filter(function (b) { return b.estado !== "terminada" && b.estado !== "cancelada" && b.estado !== "solicitada" && b.fecha >= t; })
       .sort(function (a, b) { return startOf(a) - startOf(b); });
   }
 
@@ -176,7 +177,8 @@
     else foot = '<span class="pill pill-green">Confirmada</span><a class="btn btn-outline" href="calendario.html">Calendario</a>';
     return '<article class="bcard">' +
       '<div class="bcard-top">' +
-      '<div class="bcard-tags">' + (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") + nivelTag(b, "on-dark") + "</div>" +
+      '<div class="bcard-tags">' + (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") + nivelTag(b, "on-dark") +
+      (b.potenciadores.indexOf("con") === 0 ? '<span class="pot">⚡ Potenciadores</span>' : "") + "</div>" +
       '<div class="vs-row"><div class="avatar blue">' + esc(initials(b.creador1)) + '</div><span class="vs-word">VS</span>' + right + "</div>" +
       '<svg class="wave" aria-hidden="true" viewBox="0 0 340 16" preserveAspectRatio="none"><path d="M0 16 V10 Q 21 0 42 10 Q 63 0 85 10 Q 106 0 127 10 Q 148 0 170 10 Q 191 0 212 10 Q 233 0 255 10 Q 276 0 297 10 Q 318 0 340 10 V16 Z" fill="#fff"/></svg></div>' +
       '<div class="date-stamp"><b>' + di.num + "</b><small>" + di.mes + "</small><span>" + hora12(b.hora) + "</span></div>" +
@@ -271,7 +273,7 @@
     var days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
     var lead = (d0.getUTCDay() + 6) % 7;
     var has = {};
-    state.all.forEach(function (b) { if (b.estado !== "cancelada" && b.estado !== "terminada") has[b.fecha] = (has[b.fecha] || 0) + 1; });
+    state.all.forEach(function (b) { if (b.estado !== "cancelada" && b.estado !== "terminada" && b.estado !== "solicitada") has[b.fecha] = (has[b.fecha] || 0) + 1; });
     var canPrev = dp.month > t.slice(0, 7);
     var html = '<div class="datepop-head"><button type="button" data-dp="prev" aria-label="Mes anterior"' + (canPrev ? "" : " disabled") + '><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>' +
       "<b>" + MESES_LARGO[m] + " " + y + "</b>" +
@@ -370,6 +372,26 @@
     var form = document.getElementById("signup-form");
     if (!form) return;
     var msg = document.getElementById("f-msg");
+    var horaSel = document.getElementById("f-hora");
+    if (horaSel) {
+      var hs = '<option value="">Elige la hora…</option>';
+      for (var hh = 10; hh <= 23; hh++) for (var mm = 0; mm < 60; mm += 30) {
+        var v = (hh < 10 ? "0" : "") + hh + ":" + (mm ? "30" : "00");
+        hs += '<option value="' + v + '">' + hora12(v) + "</option>";
+      }
+      horaSel.innerHTML = hs;
+    }
+    var fechaIn = document.getElementById("f-fecha");
+    if (fechaIn) { fechaIn.min = todayStr(); fechaIn.max = addDays(todayStr(), 60); }
+    function modo() { return (form.querySelector("input[name=modo]:checked") || {}).value || "unirme"; }
+    form.querySelectorAll("input[name=modo]").forEach(function (r) {
+      r.addEventListener("change", function () {
+        var n = modo() === "nueva";
+        document.getElementById("modo-unirme").hidden = n;
+        document.getElementById("modo-nueva").hidden = !n;
+        msg.hidden = true;
+      });
+    });
     form.nivel.addEventListener("change", function () {
       state.miNivel = parseInt(form.nivel.value, 10) || 0;
       var out = document.getElementById("f-nivel");
@@ -392,22 +414,29 @@
       e.preventDefault();
       var id = form.batalla.value, usuario = form.usuario.value.trim(), wa = form.whatsapp.value.trim();
       var link = form.link.value.trim(), nivel = parseInt(form.nivel.value, 10) || 0;
-      if (!nivel) return show("Elige tu nivel.", false);
-      if (!id) return show("Elige una batalla con cupo de tu nivel.", false);
+      var pot = (form.querySelector("input[name=potenciadores]:checked") || {}).value || "";
+      var m = modo(), fecha = form.fecha ? form.fecha.value : "", hora = form.hora ? form.hora.value : "";
       if (!/^@?[A-Za-z0-9._]{2,30}$/.test(usuario)) return show("Escribe tu usuario de TikTok, por ejemplo @tuusuario.", false);
       if (wa.replace(/\D/g, "").length < 8) return show("Escribe un número de WhatsApp válido, con código de país.", false);
+      if (!pot) return show("Indica si la batalla es con o sin potenciadores.", false);
       if (!form.acepto.checked) return show("Debes aceptar las Normativas de TikTok LIVE para inscribirte.", false);
       if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(link)) return show("Pega el link de tu perfil de TikTok, por ejemplo https://www.tiktok.com/@tuusuario.", false);
       if (!nivel) return show("Elige tu nivel.", false);
       if (state.nivelRegistrado && nivel !== state.nivelRegistrado) return show("Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.", false);
+      if (m === "unirme" && !id) return show("Elige una batalla con cupo de tu nivel, o cambia a «Proponer fecha y hora».", false);
+      if (m === "nueva") {
+        if (!fecha || fecha < todayStr()) return show("Elige una fecha de hoy en adelante.", false);
+        if (!hora) return show("Elige la hora de la batalla.", false);
+        if (fecha === todayStr() && startOf({ fecha: fecha, hora: hora }) < new Date()) return show("Esa hora ya pasó. Elige una hora más tarde.", false);
+      }
       if (usuario[0] !== "@") usuario = "@" + usuario;
       if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
       var btn = form.querySelector("button[type=submit]");
       btn.disabled = true; btn.textContent = "Enviando…";
-      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", id: id, usuario: usuario, whatsapp: wa, link: link, nivel: nivel }) })
+      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", modo: m, id: m === "unirme" ? id : "", fecha: fecha, hora: hora, usuario: usuario, whatsapp: wa, link: link, nivel: nivel, potenciadores: pot }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j.ok) { show("¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true; fillSelects(); return refresh(); }
+          if (j.ok) { show(m === "nueva" ? "¡Listo! Enviamos tu propuesta para el " + dayInfo(fecha).num + " " + dayInfo(fecha).mes.toLowerCase() + " a las " + hora12(hora) + ". ADN la revisa, la publica para que se una alguien de tu nivel y te avisa por WhatsApp." : "¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true; fillSelects(); return refresh(); }
           show(j.error || "No se pudo completar la inscripción. Intenta de nuevo.", false);
         })
         .catch(function () { show("No se pudo conectar. Revisa tu internet e intenta de nuevo.", false); })
@@ -470,7 +499,7 @@
     var html = "";
     for (var k = 0; k < 7; k++) {
       var f = addDays(cal.start, k), di = dayInfo(f);
-      var items = state.all.filter(function (b) { return b.fecha === f && b.estado !== "cancelada" && (!state.nivel || b.nivel === state.nivel); }).sort(function (x, y) { return x.hora < y.hora ? -1 : 1; });
+      var items = state.all.filter(function (b) { return b.fecha === f && b.estado !== "cancelada" && b.estado !== "solicitada" && (!state.nivel || b.nivel === state.nivel); }).sort(function (x, y) { return x.hora < y.hora ? -1 : 1; });
       html += '<section class="cal-day' + (f === todayStr() ? " today" : "") + '" aria-label="' + DIAS[di.dow] + " " + di.num + '"><header><span>' + DIAS_CORTO[di.dow] + (f === todayStr() ? " · HOY" : "") + "</span><b>" + di.num + "</b></header>" +
         items.map(function (b) {
           var extra = b.estado === "terminada" && b.ganador ? "<span>Ganó " + esc(b.ganador) + "</span>"

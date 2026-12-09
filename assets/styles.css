@@ -135,6 +135,7 @@ img{max-width:100%}
 .lvl-info.ok{background:#E6F6EC;color:#11713A}
 .lvl-info.err{background:#FFE9EA;color:var(--red-dark)}
 
+.pot{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:rgba(255,217,61,.18);color:#FFE27A;font-size:11px;font-weight:800}
 /* Carousel */
 .battles{padding-top:56px;padding-bottom:24px;display:flex;flex-direction:column;gap:28px}
 .carousel-viewport{overflow:hidden;padding:14px 4px 24px;margin:-14px -4px 0}
@@ -187,6 +188,18 @@ img{max-width:100%}
 .field input:focus,.field select:focus{outline:none;border-color:var(--blue)}
 .fields-row{display:flex;flex-wrap:wrap;gap:14px}
 .fields-row .field{flex:1 1 180px}
+.seg-field{margin:0;padding:0;border:0;min-width:0}
+.seg-field legend{padding:0;margin-bottom:6px;font-weight:700;font-size:13px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1 1 160px;position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-size:14px;cursor:pointer}
+.seg input:checked+span{border-color:var(--navy);background:var(--navy);color:#fff}
+.seg input[value=con]:checked+span{border-color:var(--red);background:var(--red)}
+.seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.seg-modo span{font-size:13px;text-align:center}
+.seg-modo input:checked+span{border-color:var(--navy);background:var(--navy)}
+.field input[type=date]{min-width:0}
 .check{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.45}
 .check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--red);flex:none}
 .check a{color:var(--blue);font-weight:700}
