@@ -6,7 +6,8 @@
   if (!el) return;
   var NS = "http://www.w3.org/2000/svg";
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var start = performance.now(), closed = false, raf = 0, MIN = 1300;
+  var start = performance.now(), closed = false, raf = 0, MIN = 4000, level = 0, ready = false;
+  var fills = el.querySelectorAll(".adn-word .fill");
   document.documentElement.classList.add("adn-loading");
 
   function build(svg) {
@@ -40,21 +41,26 @@
   function loop(now) {
     var t = reduce ? 0 : (now - start) / 700;
     for (var i = 0; i < draws.length; i++) draws[i](t);
-    if (!closed && prog < 88) { prog += (88 - prog) * 0.02; if (bar) bar.style.width = prog.toFixed(1) + "%"; }
+    prog = Math.min((now - start) / MIN * 100, ready ? 100 : 88); if (bar) bar.style.width = prog.toFixed(1) + "%";
+    level += (prog / 100 - level) * (reduce ? 1 : 0.2);
+    for (var f = 0; f < fills.length; f++) {
+      var pos = (-(((now - start) / 900 + f * 0.3) % 0.9)).toFixed(3) + "em " + (-0.05 - level * 0.92).toFixed(3) + "em";
+      fills[f].style.webkitMaskPosition = pos; fills[f].style.maskPosition = pos;
+    }
     raf = requestAnimationFrame(loop);
   }
   raf = requestAnimationFrame(loop);
 
   function done() {
     if (closed) return; closed = true;
-    if (bar) bar.style.width = "100%";
-    var wait = Math.max(0, MIN - (performance.now() - start)) + 300;
+    ready = true;
+    var wait = Math.max(0, MIN - (performance.now() - start)) + 350;
     setTimeout(function () {
       el.classList.add("done");
       document.documentElement.classList.remove("adn-loading");
-      setTimeout(function () { cancelAnimationFrame(raf); if (el.parentNode) el.parentNode.removeChild(el); }, 700);
+      setTimeout(function () { cancelAnimationFrame(raf); if (el.parentNode) el.parentNode.removeChild(el); }, 450);
     }, wait);
   }
   window.ADNLoader = { done: done };
-  setTimeout(done, 8000); // por si la hoja tarda demasiado
+  setTimeout(done, 9000); // por si la hoja tarda demasiado
 })();
