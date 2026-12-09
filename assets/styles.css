@@ -77,6 +77,8 @@ img{max-width:100%}
 .avatar.lg{width:clamp(96px,10vw,136px);height:clamp(96px,10vw,136px);font-size:clamp(32px,3.2vw,44px)}
 .avatar.blue{background:var(--blue);border:5px solid var(--blue-soft);box-shadow:0 0 0 8px rgba(30,79,194,.35)}
 .avatar.red{background:var(--red);border:5px solid var(--red-soft);box-shadow:0 0 0 8px rgba(225,38,45,.35)}
+.avatar.has-foto{position:relative;overflow:hidden}
+.avatar.has-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:1}
 .avatar.open{border:3px dashed var(--yellow);color:var(--yellow);background:transparent}
 .vs-mark{position:relative;display:flex;align-items:center;justify-content:center;width:96px;flex:none}
 .vs-mark svg{position:absolute}

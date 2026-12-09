@@ -56,8 +56,17 @@
       link: String(b.link || "").trim(),
       ganador: String(b.ganador || "").trim(),
       nivel: parseInt(b.nivel, 10) || 0,
-      potenciadores: String(b.potenciadores || "").trim().toLowerCase()
+      potenciadores: String(b.potenciadores || "").trim().toLowerCase(),
+      foto1: fotoUrl(b.foto1),
+      foto2: fotoUrl(b.foto2)
     };
+  }
+  function fotoUrl(u) { u = String(u || "").trim(); return /^(https:\/\/|assets\/fotos\/)[^"'<>\s]+$/i.test(u) ? u : ""; }
+  // Avatar: foto si hay, si no iniciales.
+  function av(u, foto, cls) {
+    return foto
+      ? '<div class="avatar ' + cls + ' has-foto"><img src="' + esc(foto) + '" alt="' + esc(u) + '" loading="lazy" onerror="this.remove()"><b>' + esc(initials(u)) + "</b></div>"
+      : '<div class="avatar ' + cls + '">' + esc(initials(u)) + "</div>";
   }
   function ttUser(u) { u = String(u || "").trim().replace(/^@/, ""); return /^[A-Za-z0-9._]{2,30}$/.test(u) ? u : ""; }
   function ttProfile(u) { var x = ttUser(u); return x ? "https://www.tiktok.com/@" + x : ""; }
@@ -147,7 +156,7 @@
       ? "<small>EN VIVO</small><b>YA</b><span>desde " + hora12(b.hora) + "</span>"
       : "<small>" + esc(label(b)) + "</small><b>" + dayInfo(b.fecha).num + " " + dayInfo(b.fecha).mes + "</b><span>" + hora12(b.hora) + "</span>";
     var right = b.creador2
-      ? avatarLink(b.creador2, '<div class="avatar lg red">' + esc(initials(b.creador2)) + "</div>") + "<span>" + userLink(b.creador2) + "</span>"
+      ? avatarLink(b.creador2, av(b.creador2, b.foto2, "lg red")) + "<span>" + userLink(b.creador2) + "</span>"
       : '<div class="avatar lg open" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span>Tu lugar</span>';
     var liveUrl = ttLive(b);
     var verVivo = liveUrl ? '<a class="btn btn-yellow" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + TT_ICON + " Ver en vivo</a>" : "";
@@ -156,7 +165,7 @@
     if (isOpen(b)) { main = '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>'; others = verVivo.replace("btn-yellow", "btn-ghost") || others; }
     box.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag ' + (isLive ? "tag-red tag-dot" : "tag-yellow") + '">' + (isLive ? "BATALLA EN VIVO" : "PRÓXIMA BATALLA") + "</span>" + nivelTag(b, "on-dark") + "</div>" +
-      '<div class="vs-row"><div class="fighter">' + avatarLink(b.creador1, '<div class="avatar lg blue">' + esc(initials(b.creador1)) + "</div>") + "<span>" + userLink(b.creador1) + "</span></div>" +
+      '<div class="vs-row"><div class="fighter">' + avatarLink(b.creador1, av(b.creador1, b.foto1, "lg blue")) + "<span>" + userLink(b.creador1) + "</span></div>" +
       '<div class="vs-mark"><svg aria-hidden="true" width="80" height="120" viewBox="0 0 80 120"><path d="M48 2 L12 66 H36 L26 118 L70 46 H44 Z" fill="#E1262D"/></svg><b>VS</b></div>' +
       '<div class="fighter">' + right + "</div></div>" +
       (isLive ? '<div class="info-strip" id="hero-time"></div>' : '<div class="timer" id="hero-time"></div>') +
@@ -184,7 +193,7 @@
   function card(b) {
     var di = dayInfo(b.fecha), live = b.estado === "en_vivo", open = isOpen(b);
     var right = b.creador2
-      ? '<div class="avatar red">' + esc(initials(b.creador2)) + "</div>"
+      ? av(b.creador2, b.foto2, "red")
       : '<div class="avatar open" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>';
     var foot;
     var lv = ttLive(b);
@@ -196,7 +205,7 @@
       '<div class="bcard-top">' +
       '<div class="bcard-tags">' + (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") + nivelTag(b, "on-dark") +
       (b.potenciadores.indexOf("con") === 0 ? '<span class="pot">⚡ Potenciadores</span>' : "") + "</div>" +
-      '<div class="vs-row"><div class="avatar blue">' + esc(initials(b.creador1)) + '</div><span class="vs-word">VS</span>' + right + "</div>" +
+      '<div class="vs-row">' + av(b.creador1, b.foto1, "blue") + '<span class="vs-word">VS</span>' + right + "</div>" +
       '<svg class="wave" aria-hidden="true" viewBox="0 0 340 16" preserveAspectRatio="none"><path d="M0 16 V10 Q 21 0 42 10 Q 63 0 85 10 Q 106 0 127 10 Q 148 0 170 10 Q 191 0 212 10 Q 233 0 255 10 Q 276 0 297 10 Q 318 0 340 10 V16 Z" fill="#fff"/></svg></div>' +
       '<div class="date-stamp"><b>' + di.num + "</b><small>" + di.mes + "</small><span>" + hora12(b.hora) + "</span></div>" +
       '<div class="bcard-body"><div class="names"><b>' + userLink(b.creador1) + "</b><span>vs " + (b.creador2 ? userLink(b.creador2) : "Tu lugar") + "</span></div>" +
