@@ -4,7 +4,7 @@
 // y el formulario no guarda nada.
 window.ADN_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbxpbD0E7U0DZLunDo5dKQvxtD8C502uhyaDFHpiMgio3RVixhp5t81yQ8PsCPRJocPm/exec",
-  // Diferencia horaria de las horas escritas en la hoja (Caracas = -04:00)
-  UTC_OFFSET: "-04:00",
-  ZONA_NOMBRE: "Caracas (UTC−4)"
+  // Diferencia horaria de las horas escritas en la hoja (El Salvador = -06:00)
+  UTC_OFFSET: "-06:00",
+  ZONA_NOMBRE: "El Salvador (UTC−6)"
 };

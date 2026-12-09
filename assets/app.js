@@ -237,13 +237,13 @@
     var sel = document.getElementById("f-batalla");
     if (sel) {
       var prev = sel.value;
-      var open = upcoming(state.all).filter(isOpen).filter(compatible);
+      var open = state.miNivel ? upcoming(state.all).filter(isOpen).filter(compatible) : [];
       sel.innerHTML = open.length
         ? '<option value="">Elige una batalla con cupo…</option>' + open.map(function (b) {
             var di = dayInfo(b.fecha);
             return '<option value="' + esc(b.id) + '">' + (b.nivel ? esc(nivelNombre(b.nivel)) + " · " : "") + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes + " · " + hora12(b.hora) + " · vs " + esc(b.creador1) + "</option>";
           }).join("")
-        : '<option value="">' + (state.miNivel ? "No hay batallas con cupo para tu nivel por ahora" : "No hay batallas con cupo por ahora") + "</option>";
+        : '<option value="">' + (state.miNivel ? "No hay batallas con cupo para tu nivel por ahora" : "Primero elige tu nivel") + "</option>";
       if (prev && sel.querySelector('option[value="' + prev.replace(/"/g, "") + '"]')) sel.value = prev;
     }
     if (dp.open) renderDatePop();
@@ -316,6 +316,16 @@
     });
   }
 
+  function fillNivelSelect() {
+    var s = document.getElementById("f-nivel-sel");
+    if (!s) return;
+    var prev = s.value;
+    s.innerHTML = '<option value="">Elige tu nivel…</option>' + state.niveles.map(function (n) {
+      return '<option value="' + n.nivel + '">' + esc(n.nombre) + "</option>";
+    }).join("");
+    if (prev) s.value = prev;
+  }
+
   function renderLevelChips() {
     var box = document.getElementById("level-chips");
     if (!box) return;
@@ -332,18 +342,20 @@
     if (!out) return;
     usuario = usuario.trim().toLowerCase();
     if (usuario && usuario[0] !== "@") usuario = "@" + usuario;
-    if (!/^@[a-z0-9._]{2,30}$/.test(usuario)) { state.miNivel = 0; out.hidden = true; fillSelects(); return; }
+    if (!/^@[a-z0-9._]{2,30}$/.test(usuario)) { state.miUsuario = ""; state.nivelRegistrado = 0; out.hidden = true; fillSelects(); return; }
     out.hidden = false; out.className = "lvl-info"; out.textContent = "Buscando tu nivel…";
     var done = function (nivel) {
-      state.miUsuario = nivel ? usuario : "";
+      state.miUsuario = usuario;
+      var sel = document.getElementById("f-nivel-sel");
       if (nivel) {
-        state.miNivel = nivel;
+        state.miNivel = nivel; state.nivelRegistrado = nivel;
+        if (sel) sel.value = String(nivel);
         out.className = "lvl-info ok";
-        out.innerHTML = "Tu nivel: <b>" + esc(nivelNombre(nivel)) + "</b>. Te mostramos solo batallas de tu nivel.";
+        out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(nivel)) + "</b>. Te mostramos solo batallas de tu nivel.";
       } else {
-        state.miNivel = 0;
-        out.className = "lvl-info err";
-        out.textContent = "No encontramos ese usuario en la lista de creadores de ADN. Revisa cómo lo escribiste o pídele a tu agente que te agregue.";
+        state.nivelRegistrado = 0;
+        state.miNivel = sel && sel.value ? parseInt(sel.value, 10) : 0;
+        out.hidden = true;
       }
       fillSelects();
     };
@@ -358,6 +370,18 @@
     var form = document.getElementById("signup-form");
     if (!form) return;
     var msg = document.getElementById("f-msg");
+    form.nivel.addEventListener("change", function () {
+      state.miNivel = parseInt(form.nivel.value, 10) || 0;
+      var out = document.getElementById("f-nivel");
+      if (state.nivelRegistrado && state.miNivel && state.miNivel !== state.nivelRegistrado) {
+        out.hidden = false; out.className = "lvl-info err";
+        out.innerHTML = "Según ADN tu nivel es <b>" + esc(nivelNombre(state.nivelRegistrado)) + "</b>. Si crees que es un error, habla con tu agente.";
+      } else if (state.nivelRegistrado) {
+        out.hidden = false; out.className = "lvl-info ok";
+        out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(state.nivelRegistrado)) + "</b>. Te mostramos solo batallas de tu nivel.";
+      }
+      fillSelects();
+    });
     form.usuario.addEventListener("input", function () {
       clearTimeout(lookupTimer);
       var v = form.usuario.value;
@@ -367,19 +391,23 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var id = form.batalla.value, usuario = form.usuario.value.trim(), wa = form.whatsapp.value.trim();
-      if (!id) return show("Elige una batalla con cupo.", false);
+      var link = form.link.value.trim(), nivel = parseInt(form.nivel.value, 10) || 0;
+      if (!nivel) return show("Elige tu nivel.", false);
+      if (!id) return show("Elige una batalla con cupo de tu nivel.", false);
       if (!/^@?[A-Za-z0-9._]{2,30}$/.test(usuario)) return show("Escribe tu usuario de TikTok, por ejemplo @tuusuario.", false);
       if (wa.replace(/\D/g, "").length < 8) return show("Escribe un número de WhatsApp válido, con código de país.", false);
       if (!form.acepto.checked) return show("Debes aceptar las Normativas de TikTok LIVE para inscribirte.", false);
-      if (!state.miNivel) return show("Primero escribe un usuario de TikTok que esté en la lista de creadores de ADN.", false);
+      if (!/^https?:\/\/([a-z0-9-]+\.)*tiktok\.com\//i.test(link)) return show("Pega el link de tu perfil de TikTok, por ejemplo https://www.tiktok.com/@tuusuario.", false);
+      if (!nivel) return show("Elige tu nivel.", false);
+      if (state.nivelRegistrado && nivel !== state.nivelRegistrado) return show("Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.", false);
       if (usuario[0] !== "@") usuario = "@" + usuario;
       if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
       var btn = form.querySelector("button[type=submit]");
       btn.disabled = true; btn.textContent = "Enviando…";
-      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", id: id, usuario: usuario, whatsapp: wa }) })
+      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", id: id, usuario: usuario, whatsapp: wa, link: link, nivel: nivel }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j.ok) { show("¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); state.miNivel = 0; document.getElementById("f-nivel").hidden = true; return refresh(); }
+          if (j.ok) { show("¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); state.miNivel = 0; state.nivelRegistrado = 0; state.miUsuario = ""; document.getElementById("f-nivel").hidden = true; fillSelects(); return refresh(); }
           show(j.error || "No se pudo completar la inscripción. Intenta de nuevo.", false);
         })
         .catch(function () { show("No se pudo conectar. Revisa tu internet e intenta de nuevo.", false); })
@@ -392,7 +420,7 @@
       var warn = document.getElementById("load-error");
       if (all === null) { if (warn) warn.hidden = false; all = []; }
       state.all = all;
-      renderLevelChips(); renderHero(all); fillSelects(); applyFilters(); renderCalendar();
+      renderLevelChips(); fillNivelSelect(); renderHero(all); fillSelects(); applyFilters(); renderCalendar();
     });
   }
 
@@ -407,7 +435,7 @@
       else if (t.hasAttribute("data-nivel")) { state.nivel = parseInt(t.getAttribute("data-nivel"), 10) || 0; renderLevelChips(); applyFilters(); }
       else if (t.hasAttribute("data-pick")) {
         var s = document.getElementById("f-batalla");
-        if (s) { s.value = t.getAttribute("data-pick"); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = "Esa batalla no es de tu nivel. Elige una de la lista."; } }
+        if (s) { s.value = t.getAttribute("data-pick"); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = state.miNivel ? "Esa batalla no es de tu nivel. Elige una de la lista." : "Primero elige tu nivel; luego te mostramos las batallas de tu nivel."; } }
       }
       else if (t.hasAttribute("data-filter") || t.hasAttribute("data-filter-go")) {
         state.filter = t.getAttribute("data-filter") || t.getAttribute("data-filter-go");
