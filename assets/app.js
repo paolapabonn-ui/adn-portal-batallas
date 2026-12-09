@@ -796,6 +796,52 @@
     function chk() { var s = window.scrollY > 8; if (s !== on) { on = s; h.classList.toggle("scrolled", s); } }
     window.addEventListener("scroll", chk, { passive: true }); chk();
   }
+  // ---------- texto que se "escribe" y se colorea al bajar ----------
+  function setupScrollReveal() {
+    var titles = document.querySelectorAll("[data-reveal-text]"), writes = document.querySelectorAll("[data-reveal-write]");
+    if (!titles.length && !writes.length) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var items = [];
+    titles.forEach(function (el) {
+      var txt = el.textContent; el.setAttribute("aria-label", txt);
+      el.innerHTML = txt.split("").map(function (ch) { return '<span class="rv-ch" aria-hidden="true">' + (ch === " " ? "&nbsp;" : esc(ch)) + "</span>"; }).join("");
+      items.push({ el: el, kind: "t", ch: el.querySelectorAll(".rv-ch") });
+    });
+    writes.forEach(function (el) {
+      var txt = el.textContent; el.setAttribute("aria-label", txt);
+      el.innerHTML = '<span class="rv-ink" aria-hidden="true">' + esc(txt) + '</span><i class="rv-dot" aria-hidden="true"></i>';
+      items.push({ el: el, kind: "w", ink: el.querySelector(".rv-ink"), dot: el.querySelector(".rv-dot") });
+    });
+    var INK = [20, 24, 58], GRAY = [196, 199, 210];
+    function mix(t) { return "rgb(" + INK.map(function (c, i) { return Math.round(GRAY[i] + (c - GRAY[i]) * t); }).join(",") + ")"; }
+    var ticking = false;
+    function prog(el, a, b) {
+      var r = el.getBoundingClientRect(), vh = window.innerHeight;
+      var p = (vh * a - r.top) / (vh * (a - b));
+      return Math.max(0, Math.min(1, p));
+    }
+    function paint() {
+      ticking = false;
+      items.forEach(function (it) {
+        if (it.kind === "w") {
+          var p = prog(it.el, 0.92, 0.6);
+          it.ink.style.clipPath = "inset(-20% " + ((1 - p) * 100).toFixed(1) + "% -20% 0)";
+          it.dot.style.left = (p * 100).toFixed(1) + "%";
+          it.dot.style.opacity = p > 0.01 && p < 0.99 ? "1" : "0";
+        } else {
+          var q = prog(it.el, 0.88, 0.42), n = it.ch.length, head = q * (n + 3);
+          for (var i = 0; i < n; i++) {
+            var t = Math.max(0, Math.min(1, (head - i) / 3));
+            it.ch[i].style.color = mix(t);
+          }
+        }
+      });
+    }
+    function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    paint();
+  }
   // ---------- botón para volver arriba ----------
   function setupTopBtn() {
     var b = document.createElement("button");
@@ -814,7 +860,7 @@
     for (var k = 0; k < z.length; k++) z[k].textContent = CFG.ZONA_NOMBRE || "";
     var demo = document.getElementById("demo-banner");
     if (demo) demo.hidden = !DEMO;
-    setupHeader(); setupTopBtn();
+    setupHeader(); setupTopBtn(); setupScrollReveal();
     setupHome(); setupForm(); setupCalendar(); setupDatePop();
     var prev = cached();
     if (prev) { paintAll(prev); if (window.ADNLoader) window.ADNLoader.done(); }

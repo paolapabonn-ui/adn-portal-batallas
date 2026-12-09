@@ -503,3 +503,9 @@ html{scroll-padding-top:96px}
 .fpop{z-index:80}
 @media (max-width:960px){.sx-side{border-radius:32px 32px 0 0}}
 @media (max-width:560px){.sx-side{border-radius:24px 24px 0 0}}
+
+/* ---- texto que se escribe y se colorea al bajar ---- */
+.rv-write{position:relative;display:inline-block}
+.rv-write .rv-ink{display:inline-block;clip-path:inset(-20% 100% -20% 0)}
+.rv-dot{position:absolute;top:52%;left:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 9px rgba(225,38,45,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+[data-reveal-text] .rv-ch{color:#C4C7D2}
