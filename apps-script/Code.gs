@@ -15,13 +15,16 @@ var COLS = ['id', 'fecha', 'hora', 'creador1', 'creador2', 'estado', 'link', 'ga
 
 function setup() {
   var ss = SpreadsheetApp.getActive();
+  ss.setSpreadsheetTimeZone(ZONA);
   var b = ss.getSheetByName('Batallas') || ss.insertSheet('Batallas');
   if (b.getLastRow() === 0) {
+    b.getRange('B:C').setNumberFormat('@'); // fecha y hora como texto (antes de escribir)
     b.appendRow(COLS);
     b.appendRow(['B1', '2026-12-10', '19:30', '@dani.beats', '', 'abierta', '', '']);
-    b.getRange('B:C').setNumberFormat('@'); // fecha y hora como texto
     b.setFrozenRows(1);
   }
+  var hoja1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');
+  if (hoja1 && ss.getSheets().length > 1 && hoja1.getLastRow() === 0) ss.deleteSheet(hoja1);
   var i = ss.getSheetByName('Inscripciones') || ss.insertSheet('Inscripciones');
   if (i.getLastRow() === 0) {
     i.appendRow(['fecha_registro', 'batalla_id', 'usuario', 'whatsapp', 'acepto_normativas']);
@@ -34,7 +37,7 @@ function json_(o) {
 }
 
 function cell_(v, kind) {
-  if (v instanceof Date) return Utilities.formatDate(v, ZONA, kind === 'hora' ? 'HH:mm' : 'yyyy-MM-dd');
+  if (v instanceof Date) return Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), kind === 'hora' ? 'HH:mm' : 'yyyy-MM-dd');
   return String(v == null ? '' : v).trim();
 }
 
