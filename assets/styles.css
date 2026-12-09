@@ -82,7 +82,8 @@ img{max-width:100%}
 .avatar.open{border:3px dashed var(--yellow);color:var(--yellow);background:transparent}
 .vs-mark{position:relative;display:flex;align-items:center;justify-content:center;width:96px;flex:none}
 .vs-mark svg{position:absolute}
-.vs-mark b{position:relative;font-family:Montserrat,sans-serif;font-style:italic;font-weight:900;font-size:60px;color:var(--yellow);text-shadow:0 4px 0 var(--night)}
+.vs-mark canvas.vs-helix{position:absolute;left:50%;top:50%;width:120px;height:150px;transform:translate(-50%,-50%);pointer-events:none}
+.vs-mark b{position:relative;font-family:Montserrat,sans-serif;font-style:italic;font-weight:900;font-size:56px;color:#fff;text-shadow:0 4px 0 var(--night),0 0 18px rgba(0,0,0,.55)}
 .timer{display:flex;justify-content:center;gap:10px}
 .timer div{display:flex;flex-direction:column;align-items:center;min-width:76px;padding:10px 0;border-radius:16px;background:rgba(255,255,255,.1)}
 .timer b{font-family:Montserrat,sans-serif;font-weight:900;font-size:34px}
@@ -274,7 +275,7 @@ img{max-width:100%}
 @media (max-width:640px){
   .hero-note{font-size:28px}.hero-arrow{display:none}.sticker{width:104px;height:104px}.sticker b{font-size:22px}
   .search{border-radius:24px}.search .sep{display:none}.search .btn{width:100%}.search label,.date-field{flex-basis:100%}.datepop{width:min(320px,calc(100vw - 60px))}
-  .fighter span{font-size:14px}.vs-mark{width:64px}.vs-mark b{font-size:44px}.nav{justify-content:flex-start}
+  .fighter span{font-size:14px}.vs-mark{width:64px}.vs-mark canvas.vs-helix{width:92px;height:118px}.vs-mark b{font-size:44px}.nav{justify-content:flex-start}
   .bcard{width:300px}
 }
 @media (prefers-reduced-motion:reduce){.marquee-track,.pulse{animation:none!important}.carousel-track{transition:none}}
@@ -443,3 +444,43 @@ a.tt:hover{color:var(--red)}
 @media (max-width:960px){.hpop{left:0;right:auto}}
 .sx-logo{background:#fff;border-radius:22px;padding:14px 22px;margin-bottom:14px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
 .sx-logo img{display:block;width:150px;height:auto}
+
+/* ---- Tarjeta "Energía" de la próxima batalla ---- */
+#hero-card{position:relative;overflow:hidden;background:#140E2A}
+#hero-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(45% 40% at 18% 34%,rgba(76,123,232,.45),transparent 70%),radial-gradient(45% 40% at 82% 34%,rgba(255,74,82,.45),transparent 70%)}
+#hero-card>*{position:relative}
+.hero-fight .fighter{gap:14px}
+.aura{position:relative;border-radius:50%}
+.aura>i{position:absolute;inset:0;border-radius:50%;animation:aura 2.2s ease-out infinite;pointer-events:none}
+.aura>i:nth-child(2){animation-delay:1.1s}
+.aura.blue{--c:rgba(76,123,232,.85)}.aura.red{--c:rgba(255,74,82,.85)}
+@keyframes aura{0%{box-shadow:0 0 0 0 var(--c)}100%{box-shadow:0 0 0 34px rgba(0,0,0,0)}}
+.aura .avatar.lg{position:relative;z-index:1;border:4px solid #fff;box-shadow:0 0 30px var(--c)}
+.fname{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}
+.fname b{font-family:Montserrat,sans-serif;font-weight:900;font-style:italic;font-size:clamp(20px,2.4vw,30px);line-height:1;text-transform:uppercase;letter-spacing:-.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fname.nb b{color:#A9C4FF;text-shadow:0 0 16px rgba(76,123,232,.95)}
+.fname.nr b{color:#FFB6BA;text-shadow:0 0 16px rgba(255,74,82,.95)}
+.fname small{font-size:13px;font-weight:700;color:#C8D2F0}
+.fname small a.tt{font-weight:700;font-size:13px}
+/* VS "choque": la V azul y la S roja chocan, sale un destello, un anillo y chispas */
+.vs-fx{width:110px;height:120px}
+.vs-fx .vs-clash{position:relative;z-index:2;display:flex;font-family:Montserrat,sans-serif;font-style:italic;font-weight:900;font-size:66px;letter-spacing:-4px;line-height:1;text-shadow:none}
+.vs-fx .vv{display:inline-block;background:linear-gradient(180deg,#C9D8FF,#6F95FF 55%,#3A63D8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(79,123,232,.95));animation:clashV 2.4s ease-in-out infinite}
+.vs-fx .vsx{display:inline-block;background:linear-gradient(180deg,#FFC2A0,#FF7A5A 50%,#E1262D);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,74,82,.95));animation:clashS 2.4s ease-in-out infinite}
+@keyframes clashV{0%,100%{transform:translateX(-10px)}40%{transform:translateX(4px)}46%{transform:translateX(-3px)}55%{transform:translateX(0)}}
+@keyframes clashS{0%,100%{transform:translateX(10px)}40%{transform:translateX(-4px)}46%{transform:translateX(3px)}55%{transform:translateX(0)}}
+.vs-fx .vs-flash{position:absolute;left:50%;top:52%;z-index:3;width:16px;height:16px;margin:-8px;border-radius:50%;background:#fff;box-shadow:0 0 26px 12px rgba(255,217,61,.9),0 0 60px 26px rgba(255,255,255,.35);opacity:0;animation:clashF 2.4s ease-in-out infinite}
+@keyframes clashF{0%,34%{opacity:0;transform:scale(.3)}41%{opacity:1;transform:scale(1.5)}60%,100%{opacity:0;transform:scale(.4)}}
+.vs-fx .vs-ring{position:absolute;left:50%;top:52%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:3px solid #FFD93D;opacity:0;animation:vsRing 2.4s ease-out infinite}
+@keyframes vsRing{0%,38%{transform:scale(.3);opacity:0}42%{opacity:.9}75%,100%{transform:scale(2);opacity:0}}
+.vs-fx .spk{position:absolute;left:50%;top:52%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#FFE680;box-shadow:0 0 10px 3px #FFD93D;opacity:0;animation:vsSpk 2.4s ease-out infinite}
+.vs-fx .s1{--x:-56px;--y:-40px}.vs-fx .s2{--x:58px;--y:-34px}.vs-fx .s3{--x:-50px;--y:42px}.vs-fx .s4{--x:54px;--y:46px}.vs-fx .s5{--x:0;--y:-62px}.vs-fx .s6{--x:4px;--y:60px}
+@keyframes vsSpk{0%,38%{transform:translate(0,0) scale(.3);opacity:0}42%{opacity:1}75%,100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+/* barra de fuerza */
+.power{position:relative;height:12px;border-radius:99px;overflow:hidden;display:flex;margin:-6px 8px 0;background:#241B44}
+.power .pb{width:50%;background:linear-gradient(90deg,#1E4FC2,#6F95FF);animation:push 3.2s ease-in-out infinite}
+.power .pr{flex:1;background:linear-gradient(90deg,#FF6E78,#C4202A)}
+.power .spark{position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 14px 6px #FFD93D;animation:pushs 3.2s ease-in-out infinite}
+@keyframes push{0%,100%{width:45%}50%{width:55%}}@keyframes pushs{0%,100%{left:45%}50%{left:55%}}
+@media (max-width:520px){.vs-fx{width:76px}.vs-fx .vs-clash{font-size:46px}.fname b{font-size:19px}}
+@media (prefers-reduced-motion:reduce){.aura>i,.vs-fx *,.power *{animation:none!important}.vs-fx .spk,.vs-fx .vs-ring{display:none}}

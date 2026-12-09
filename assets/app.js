@@ -59,6 +59,8 @@
       potenciadores: String(b.potenciadores || "").trim().toLowerCase(),
       foto1: fotoUrl(b.foto1),
       foto2: fotoUrl(b.foto2),
+      nombre1: String(b.nombre1 || "").trim(),
+      nombre2: String(b.nombre2 || "").trim(),
       destacada: /^(si|sí|x|1|true)$/i.test(String(b.destacada || "").trim())
     };
   }
@@ -169,9 +171,13 @@
     if (stk) stk.innerHTML = isLive
       ? "<small>EN VIVO</small><b>YA</b><span>desde " + hora12(b.hora) + "</span>"
       : "<small>" + esc(label(b)) + "</small><b>" + dayInfo(b.fecha).num + " " + dayInfo(b.fecha).mes + "</b><span>" + hora12(b.hora) + "</span>";
+    function fname(u, nombre, cls) {
+      var big = nombre || String(u || "").replace(/^@/, "");
+      return '<div class="fname ' + cls + '"><b>' + esc(big) + "</b><small>" + userLink(u) + "</small></div>";
+    }
     var right = b.creador2
-      ? avatarLink(b.creador2, av(b.creador2, b.foto2, "lg red")) + "<span>" + userLink(b.creador2) + "</span>"
-      : '<div class="avatar lg open" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span>Tu lugar</span>';
+      ? '<div class="aura red"><i></i><i></i>' + avatarLink(b.creador2, av(b.creador2, b.foto2, "lg red")) + "</div>" + fname(b.creador2, b.nombre2, "nr")
+      : '<div class="avatar lg open" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><div class="fname"><b>Tu lugar</b><small>Cupo libre</small></div>';
     var liveUrl = ttLive(b);
     var verVivo = liveUrl ? '<a class="btn btn-yellow" href="' + esc(liveUrl) + '" target="_blank" rel="noopener">' + TT_ICON + " Ver en vivo</a>" : "";
     var others = live.length > 1 ? '<a class="btn btn-ghost" href="#batallas" data-filter-go="en_vivo">Otras en vivo (' + (live.length - 1) + ")</a>" : '<a class="btn btn-ghost" href="#batallas">Más batallas</a>';
@@ -179,9 +185,10 @@
     if (isOpen(b)) { main = '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>'; others = verVivo.replace("btn-yellow", "btn-ghost") || others; }
     box.innerHTML =
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="tag ' + (isLive ? "tag-red tag-dot" : "tag-yellow") + '">' + (isLive ? "BATALLA EN VIVO" : "PRÓXIMA BATALLA") + "</span>" + nivelTag(b, "on-dark") + "</div>" +
-      '<div class="vs-row"><div class="fighter">' + avatarLink(b.creador1, av(b.creador1, b.foto1, "lg blue")) + "<span>" + userLink(b.creador1) + "</span></div>" +
-      '<div class="vs-mark"><svg aria-hidden="true" width="80" height="120" viewBox="0 0 80 120"><path d="M48 2 L12 66 H36 L26 118 L70 46 H44 Z" fill="#E1262D"/></svg><b>VS</b></div>' +
+      '<div class="vs-row hero-fight"><div class="fighter">' + '<div class="aura blue"><i></i><i></i>' + avatarLink(b.creador1, av(b.creador1, b.foto1, "lg blue")) + "</div>" + fname(b.creador1, b.nombre1, "nb") + "</div>" +
+      '<div class="vs-mark vs-fx" aria-hidden="true"><i class="vs-ring"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i><i class="spk s6"></i><b class="vs-clash"><span class="vv">V</span><span class="vsx">S</span></b><i class="vs-flash"></i></div>' +
       '<div class="fighter">' + right + "</div></div>" +
+      '<div class="power" aria-hidden="true"><div class="pb"></div><div class="pr"></div><i class="spark"></i></div>' +
       (isLive ? '<div class="info-strip" id="hero-time"></div>' : '<div class="timer" id="hero-time"></div>') +
       paisesHtml(b) +
       '<div class="row-btns">' + main + others + "</div>";
@@ -193,6 +200,27 @@
   var FLAG_SV = '<svg class="flag" width="30" height="20" viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" rx="3" fill="#0F47AF"/><rect y="6.67" width="30" height="6.66" fill="#fff"/><circle cx="15" cy="10" r="2.2" fill="none" stroke="#C9A227" stroke-width=".9"/></svg>';
   function paisesHtml(b) {
     return '<div class="hora-sv">' + FLAG_SV + "<span>El Salvador</span><b>" + esc(hora12(b.hora)) + "</b></div>";
+  }
+  // Hélice de ADN que gira detrás del VS.
+  var vsHelixOn = false;
+  function vsHelix() {
+    if (vsHelixOn) return; vsHelixOn = true;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function frame(t) {
+      var cvs = document.querySelectorAll("canvas.vs-helix");
+      for (var n = 0; n < cvs.length; n++) {
+        var c = cvs[n], x = c.getContext("2d"), W = c.width, H = c.height, cx = W / 2;
+        x.clearRect(0, 0, W, H);
+        for (var i = 0; i <= 13; i++) {
+          var y = 8 + i * (H - 16) / 13, a = (reduce ? 0 : t / 700) + i * 0.55, s = Math.sin(a) * (W * 0.36), z = Math.cos(a);
+          x.strokeStyle = "rgba(255,255,255,.22)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx - s, y); x.lineTo(cx + s, y); x.stroke();
+          x.fillStyle = z > 0 ? "#4C7BE8" : "#FF4A52"; x.beginPath(); x.arc(cx + s, y, 3.4 + z * 1.4, 0, 6.283); x.fill();
+          x.fillStyle = z > 0 ? "#FF4A52" : "#4C7BE8"; x.beginPath(); x.arc(cx - s, y, 3.4 - z * 1.4, 0, 6.283); x.fill();
+        }
+      }
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
   }
   function tickHero(b, isLive) {
     var el = document.getElementById("hero-time"); if (!el) return;
