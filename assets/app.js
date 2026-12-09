@@ -1,0 +1,348 @@
+(function () {
+  "use strict";
+  var CFG = window.ADN_CONFIG || {};
+  var API = (CFG.API_URL || "").trim();
+  var OFFSET = CFG.UTC_OFFSET || "-04:00";
+  var DEMO = !API;
+  var DIAS = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+  var DIAS_CORTO = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
+  var MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
+
+  // ---------- utilidades ----------
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function initials(u) {
+    var s = String(u || "").replace(/^@/, "").split(/[._\-\s]+/).filter(Boolean);
+    if (!s.length) return "?";
+    return ((s[0][0] || "") + (s[1] ? s[1][0] : (s[0][1] || ""))).toUpperCase();
+  }
+  // Fecha "local" de la agencia (no la del navegador): desplazamos por el offset.
+  function offsetMs() {
+    var m = OFFSET.match(/([+-])(\d{2}):(\d{2})/);
+    if (!m) return 0;
+    var v = (parseInt(m[2], 10) * 60 + parseInt(m[3], 10)) * 60000;
+    return m[1] === "-" ? -v : v;
+  }
+  function agencyNow() { return new Date(Date.now() + offsetMs()); } // usar getUTC*
+  function ymd(d) { return d.toISOString().slice(0, 10); }
+  function addDays(s, n) { var d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return ymd(d); }
+  function todayStr() { return ymd(agencyNow()); }
+  function startOf(b) { return new Date(b.fecha + "T" + (b.hora || "00:00") + ":00" + OFFSET); }
+  function hora12(h) {
+    var p = String(h || "00:00").split(":"), H = parseInt(p[0], 10), M = p[1] || "00";
+    var ap = H >= 12 ? "PM" : "AM"; H = H % 12 || 12;
+    return H + ":" + M + " " + ap;
+  }
+  function dayInfo(f) {
+    var d = new Date(f + "T00:00:00Z");
+    return { dow: d.getUTCDay(), num: d.getUTCDate(), mes: MESES[d.getUTCMonth()] };
+  }
+  function label(b) {
+    if (b.fecha === todayStr()) return "HOY";
+    if (b.fecha === addDays(todayStr(), 1)) return "MAÑANA";
+    return DIAS[dayInfo(b.fecha).dow];
+  }
+  function norm(b) {
+    return {
+      id: String(b.id || ""),
+      fecha: String(b.fecha || "").slice(0, 10),
+      hora: String(b.hora || "00:00").slice(0, 5),
+      creador1: String(b.creador1 || "").trim(),
+      creador2: String(b.creador2 || "").trim(),
+      estado: String(b.estado || "abierta").trim().toLowerCase().replace(/\s+/g, "_"),
+      link: String(b.link || "").trim(),
+      ganador: String(b.ganador || "").trim()
+    };
+  }
+  function isOpen(b) { return b.estado === "abierta" && !b.creador2; }
+
+  // ---------- datos de ejemplo (modo demo) ----------
+  function sample() {
+    var t = todayStr();
+    return [
+      { id: "D1", fecha: addDays(t, -2), hora: "19:00", creador1: "@anyi.live", creador2: "@sofi.rt", estado: "terminada", ganador: "@anyi.live" },
+      { id: "D2", fecha: addDays(t, -1), hora: "20:30", creador1: "@valen.vibes", creador2: "@lucas.on", estado: "terminada", ganador: "@valen.vibes" },
+      { id: "D3", fecha: t, hora: "20:00", creador1: "@anyi.live", creador2: "@mateo.rx", estado: "en_vivo", link: "https://www.tiktok.com/" },
+      { id: "D4", fecha: t, hora: "22:00", creador1: "@sofi.rt", creador2: "@lucas.on", estado: "confirmada" },
+      { id: "D5", fecha: addDays(t, 1), hora: "19:30", creador1: "@dani.beats", creador2: "", estado: "abierta" },
+      { id: "D6", fecha: addDays(t, 1), hora: "21:00", creador1: "@valen.vibes", creador2: "@kari.star", estado: "confirmada" },
+      { id: "D7", fecha: addDays(t, 2), hora: "20:00", creador1: "@lucas.on", creador2: "", estado: "abierta" },
+      { id: "D8", fecha: addDays(t, 2), hora: "21:30", creador1: "@kari.star", creador2: "@dani.beats", estado: "por_confirmar" },
+      { id: "D9", fecha: addDays(t, 3), hora: "19:00", creador1: "@mateo.rx", creador2: "@sofi.rt", estado: "confirmada" },
+      { id: "D10", fecha: addDays(t, 4), hora: "18:00", creador1: "@valen.vibes", creador2: "", estado: "abierta" }
+    ];
+  }
+
+  function load() {
+    if (DEMO) return Promise.resolve(sample().map(norm));
+    return fetch(API + (API.indexOf("?") > -1 ? "&" : "?") + "action=batallas", { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { return (j.batallas || []).map(norm).filter(function (b) { return b.fecha; }); })
+      .catch(function () { return null; });
+  }
+
+  // ---------- portada ----------
+  var state = { all: [], list: [], i: 0, timer: null, filter: "todas", q: "", dia: "" };
+
+  function upcoming(all) {
+    var t = todayStr();
+    return all.filter(function (b) { return b.estado !== "terminada" && b.estado !== "cancelada" && b.fecha >= t; })
+      .sort(function (a, b) { return startOf(a) - startOf(b); });
+  }
+
+  function renderHero(all) {
+    var box = document.getElementById("hero-card");
+    if (!box) return;
+    var up = upcoming(all);
+    var live = up.filter(function (b) { return b.estado === "en_vivo"; });
+    var b = live[0] || up.filter(function (x) { return startOf(x) > new Date(); })[0];
+    var st = document.getElementById("stat-live"), so = document.getElementById("stat-open"), sw = document.getElementById("stat-week");
+    if (st) st.textContent = live.length;
+    if (so) so.textContent = up.filter(isOpen).length;
+    if (sw) sw.textContent = all.filter(function (x) { return x.fecha >= todayStr() && x.fecha <= addDays(todayStr(), 6); }).length;
+    var note = document.getElementById("hero-note"), stk = document.getElementById("sticker");
+    if (!b) {
+      box.innerHTML = '<span class="tag tag-yellow">PRÓXIMAS BATALLAS</span><div class="info-strip">Aún no hay batallas programadas. ¡Pronto habrá nuevas!</div>';
+      if (stk) stk.hidden = true; if (note) note.hidden = true;
+      return;
+    }
+    var isLive = b.estado === "en_vivo";
+    if (note) note.textContent = isLive ? "¡Pasando ahora!" : "¡No te la pierdas!";
+    if (stk) stk.innerHTML = isLive
+      ? "<small>EN VIVO</small><b>YA</b><span>desde " + hora12(b.hora) + "</span>"
+      : "<small>" + esc(label(b)) + "</small><b>" + dayInfo(b.fecha).num + " " + dayInfo(b.fecha).mes + "</b><span>" + hora12(b.hora) + "</span>";
+    var right = b.creador2
+      ? '<div class="avatar lg red">' + esc(initials(b.creador2)) + '</div><span>' + esc(b.creador2) + "</span>"
+      : '<div class="avatar lg open" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div><span>Tu lugar</span>';
+    var others = live.length > 1 ? '<a class="btn btn-ghost" href="#batallas" data-filter-go="en_vivo">Otras en vivo (' + (live.length - 1) + ")</a>" : '<a class="btn btn-ghost" href="calendario.html">Ver calendario</a>';
+    var main = isLive
+      ? (b.link ? '<a class="btn btn-yellow" href="' + esc(b.link) + '" target="_blank" rel="noopener">Ver en TikTok LIVE</a>' : '<span class="btn btn-yellow">En vivo en TikTok</span>')
+      : (isOpen(b) ? '<a class="btn btn-yellow" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme</a>' : '<a class="btn btn-yellow" href="calendario.html">Ver en el calendario</a>');
+    box.innerHTML =
+      '<span class="tag ' + (isLive ? "tag-red tag-dot" : "tag-yellow") + '">' + (isLive ? "BATALLA EN VIVO" : "PRÓXIMA BATALLA") + "</span>" +
+      '<div class="vs-row"><div class="fighter"><div class="avatar lg blue">' + esc(initials(b.creador1)) + "</div><span>" + esc(b.creador1) + "</span></div>" +
+      '<div class="vs-mark"><svg aria-hidden="true" width="80" height="120" viewBox="0 0 80 120"><path d="M48 2 L12 66 H36 L26 118 L70 46 H44 Z" fill="#E1262D"/></svg><b>VS</b></div>' +
+      '<div class="fighter">' + right + "</div></div>" +
+      (isLive ? '<div class="info-strip" id="hero-time"></div>' : '<div class="timer" id="hero-time"></div>') +
+      '<div class="row-btns">' + main + others + "</div>";
+    tickHero(b, isLive);
+    clearInterval(state.heroTimer);
+    state.heroTimer = setInterval(function () { tickHero(b, isLive); }, 1000);
+  }
+  function tickHero(b, isLive) {
+    var el = document.getElementById("hero-time"); if (!el) return;
+    var diff = startOf(b) - new Date();
+    if (isLive) {
+      var mins = Math.max(0, Math.round(-diff / 60000));
+      el.textContent = mins > 0 ? "Empezó hace " + mins + " min" : "Está empezando";
+      return;
+    }
+    if (diff < 0) diff = 0;
+    var h = Math.floor(diff / 3600000), m = Math.floor(diff / 60000) % 60, s = Math.floor(diff / 1000) % 60;
+    var d = Math.floor(h / 24);
+    var parts = d >= 1 ? [[d, "DÍAS"], [h % 24, "HORAS"], [m, "MIN"]] : [[h, "HORAS"], [m, "MIN"], [s, "SEG"]];
+    el.innerHTML = parts.map(function (p) { return "<div><b>" + String(p[0]).padStart(2, "0") + "</b><span>" + p[1] + "</span></div>"; }).join("");
+  }
+
+  var ARROW = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  function card(b) {
+    var di = dayInfo(b.fecha), live = b.estado === "en_vivo", open = isOpen(b);
+    var right = b.creador2
+      ? '<div class="avatar red">' + esc(initials(b.creador2)) + "</div>"
+      : '<div class="avatar open" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>';
+    var foot;
+    if (live) foot = '<span class="pill pill-red">Pasando ahora</span>' + (b.link ? '<a class="btn btn-navy" href="' + esc(b.link) + '" target="_blank" rel="noopener">Ver en vivo ' + ARROW + "</a>" : "");
+    else if (open) foot = '<span class="pill pill-yellow">1 cupo libre</span><a class="btn btn-red" href="#inscripcion" data-pick="' + esc(b.id) + '">Inscribirme ' + ARROW + "</a>";
+    else if (b.estado === "por_confirmar") foot = '<span class="pill pill-gray">Por confirmar</span><a class="btn btn-outline" href="calendario.html">Calendario</a>';
+    else foot = '<span class="pill pill-green">Confirmada</span><a class="btn btn-outline" href="calendario.html">Calendario</a>';
+    return '<article class="bcard">' +
+      '<div class="bcard-top">' +
+      (live ? '<span class="tag tag-red tag-dot">EN VIVO</span>' : '<span class="day-chip">' + esc(label(b)) + "</span>") +
+      '<div class="vs-row"><div class="avatar blue">' + esc(initials(b.creador1)) + '</div><span class="vs-word">VS</span>' + right + "</div>" +
+      '<svg class="wave" aria-hidden="true" viewBox="0 0 340 16" preserveAspectRatio="none"><path d="M0 16 V10 Q 21 0 42 10 Q 63 0 85 10 Q 106 0 127 10 Q 148 0 170 10 Q 191 0 212 10 Q 233 0 255 10 Q 276 0 297 10 Q 318 0 340 10 V16 Z" fill="#fff"/></svg></div>' +
+      '<div class="date-stamp"><b>' + di.num + "</b><small>" + di.mes + "</small><span>" + hora12(b.hora) + "</span></div>" +
+      '<div class="bcard-body"><div class="names"><b>' + esc(b.creador1) + "</b><span>vs " + esc(b.creador2 || "Tu lugar") + "</span></div>" +
+      '<div class="divider"></div><div class="bcard-foot">' + foot + "</div></div></article>";
+  }
+
+  function applyFilters() {
+    var up = upcoming(state.all), t = todayStr(), q = state.q.toLowerCase().replace(/^@/, "");
+    state.list = up.filter(function (b) {
+      if (state.filter === "cupo" && !isOpen(b)) return false;
+      if (state.filter === "en_vivo" && b.estado !== "en_vivo") return false;
+      if (state.filter === "hoy" && b.fecha !== t) return false;
+      if (state.dia && b.fecha !== state.dia) return false;
+      if (q && (b.creador1 + " " + b.creador2).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    state.i = 0;
+    renderCarousel();
+  }
+  function perView() {
+    var vp = document.querySelector(".carousel-viewport");
+    var w = vp ? vp.clientWidth : 1200, cw = (window.innerWidth <= 640 ? 300 : 340) + 24;
+    return Math.max(1, Math.floor((w + 24) / cw));
+  }
+  function maxIndex() { return Math.max(0, state.list.length - perView()); }
+  function renderCarousel() {
+    var track = document.getElementById("track"), dots = document.getElementById("dots"), nav = document.getElementById("carousel-nav");
+    if (!track) return;
+    if (!state.list.length) {
+      track.innerHTML = '<div class="empty" style="width:min(100%,720px)">No hay batallas con ese filtro. Prueba con otro o vuelve pronto.</div>';
+      if (nav) nav.hidden = true; return;
+    }
+    track.innerHTML = state.list.map(card).join("");
+    var mx = maxIndex();
+    if (nav) nav.hidden = mx === 0;
+    var html = "";
+    for (var k = 0; k <= mx; k++) html += '<button type="button" aria-label="Ir a la posición ' + (k + 1) + '" data-dot="' + k + '"><span></span></button>';
+    dots.innerHTML = html;
+    move(state.i);
+  }
+  function move(n) {
+    var mx = maxIndex();
+    state.i = n > mx ? 0 : (n < 0 ? mx : n);
+    var step = (window.innerWidth <= 640 ? 300 : 340) + 24;
+    var track = document.getElementById("track");
+    if (track) track.style.transform = "translateX(" + (-state.i * step) + "px)";
+    var ds = document.querySelectorAll("#dots button");
+    for (var k = 0; k < ds.length; k++) ds[k].setAttribute("aria-current", k === state.i ? "true" : "false");
+  }
+  function autoplay(on) {
+    clearInterval(state.timer);
+    if (on && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) state.timer = setInterval(function () { move(state.i + 1); }, 3500);
+  }
+
+  function fillSelects() {
+    var sel = document.getElementById("f-batalla");
+    if (sel) {
+      var open = upcoming(state.all).filter(isOpen);
+      sel.innerHTML = open.length
+        ? '<option value="">Elige una batalla con cupo…</option>' + open.map(function (b) {
+            var di = dayInfo(b.fecha);
+            return '<option value="' + esc(b.id) + '">' + DIAS_CORTO[di.dow] + " " + di.num + " " + di.mes + " · " + hora12(b.hora) + " · vs " + esc(b.creador1) + "</option>";
+          }).join("")
+        : '<option value="">No hay batallas con cupo por ahora</option>';
+    }
+    var dia = document.getElementById("q-dia");
+    if (dia) {
+      var t = todayStr(), opts = '<option value="">Cualquier día</option>';
+      for (var k = 0; k < 7; k++) {
+        var f = addDays(t, k), di = dayInfo(f);
+        opts += '<option value="' + f + '">' + (k === 0 ? "Hoy" : k === 1 ? "Mañana" : DIAS[di.dow].charAt(0) + DIAS[di.dow].slice(1).toLowerCase()) + " " + di.num + "</option>";
+      }
+      dia.innerHTML = opts;
+    }
+  }
+
+  function setupForm() {
+    var form = document.getElementById("signup-form");
+    if (!form) return;
+    var msg = document.getElementById("f-msg");
+    function show(text, ok) { msg.hidden = false; msg.className = "msg " + (ok ? "ok" : "err"); msg.textContent = text; }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var id = form.batalla.value, usuario = form.usuario.value.trim(), wa = form.whatsapp.value.trim();
+      if (!id) return show("Elige una batalla con cupo.", false);
+      if (!/^@?[A-Za-z0-9._]{2,30}$/.test(usuario)) return show("Escribe tu usuario de TikTok, por ejemplo @tuusuario.", false);
+      if (wa.replace(/\D/g, "").length < 8) return show("Escribe un número de WhatsApp válido, con código de país.", false);
+      if (!form.acepto.checked) return show("Debes aceptar las Normativas de TikTok LIVE para inscribirte.", false);
+      if (usuario[0] !== "@") usuario = "@" + usuario;
+      if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
+      var btn = form.querySelector("button[type=submit]");
+      btn.disabled = true; btn.textContent = "Enviando…";
+      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", id: id, usuario: usuario, whatsapp: wa }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j.ok) { show("¡Listo! Apartaste tu lugar. ADN confirmará la batalla y te avisará por WhatsApp.", true); form.reset(); return refresh(); }
+          show(j.error || "No se pudo completar la inscripción. Intenta de nuevo.", false);
+        })
+        .catch(function () { show("No se pudo conectar. Revisa tu internet e intenta de nuevo.", false); })
+        .then(function () { btn.disabled = false; btn.textContent = "¡Apartar mi lugar!"; });
+    });
+  }
+
+  function refresh() {
+    return load().then(function (all) {
+      var warn = document.getElementById("load-error");
+      if (all === null) { if (warn) warn.hidden = false; all = []; }
+      state.all = all;
+      renderHero(all); fillSelects(); applyFilters(); renderCalendar();
+    });
+  }
+
+  function setupHome() {
+    if (!document.getElementById("track")) return;
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest ? e.target.closest("[data-dot],[data-pick],[data-filter],[data-filter-go],#prev,#next") : null;
+      if (!t) return;
+      if (t.hasAttribute("data-dot")) { autoplay(false); move(parseInt(t.getAttribute("data-dot"), 10)); }
+      else if (t.id === "prev") { autoplay(false); move(state.i - 1); }
+      else if (t.id === "next") { autoplay(false); move(state.i + 1); }
+      else if (t.hasAttribute("data-pick")) { var s = document.getElementById("f-batalla"); if (s) s.value = t.getAttribute("data-pick"); }
+      else if (t.hasAttribute("data-filter") || t.hasAttribute("data-filter-go")) {
+        state.filter = t.getAttribute("data-filter") || t.getAttribute("data-filter-go");
+        var chips = document.querySelectorAll("[data-filter]");
+        for (var k = 0; k < chips.length; k++) chips[k].setAttribute("aria-pressed", chips[k].getAttribute("data-filter") === state.filter ? "true" : "false");
+        applyFilters();
+      }
+    });
+    var search = document.getElementById("search");
+    if (search) search.addEventListener("submit", function (e) {
+      e.preventDefault();
+      state.q = document.getElementById("q-creador").value.trim();
+      state.dia = document.getElementById("q-dia").value;
+      applyFilters();
+      document.getElementById("batallas").scrollIntoView({ behavior: "smooth" });
+    });
+    var vp = document.querySelector(".carousel-viewport");
+    if (vp) { vp.addEventListener("mouseenter", function () { autoplay(false); }); vp.addEventListener("mouseleave", function () { autoplay(true); }); }
+    window.addEventListener("resize", function () { renderCarousel(); });
+    autoplay(true);
+  }
+
+  // ---------- calendario ----------
+  var cal = { start: null };
+  function weekStart(s) { var d = new Date(s + "T00:00:00Z"); var w = (d.getUTCDay() + 6) % 7; return addDays(s, -w); }
+  function renderCalendar() {
+    var grid = document.getElementById("cal-grid");
+    if (!grid) return;
+    if (!cal.start) cal.start = weekStart(todayStr());
+    var end = addDays(cal.start, 6), a = dayInfo(cal.start), z = dayInfo(end);
+    document.getElementById("cal-title").textContent = "Semana del " + a.num + " " + a.mes.toLowerCase() + " al " + z.num + " " + z.mes.toLowerCase();
+    var html = "";
+    for (var k = 0; k < 7; k++) {
+      var f = addDays(cal.start, k), di = dayInfo(f);
+      var items = state.all.filter(function (b) { return b.fecha === f && b.estado !== "cancelada"; }).sort(function (x, y) { return x.hora < y.hora ? -1 : 1; });
+      html += '<section class="cal-day' + (f === todayStr() ? " today" : "") + '" aria-label="' + DIAS[di.dow] + " " + di.num + '"><header><span>' + DIAS_CORTO[di.dow] + (f === todayStr() ? " · HOY" : "") + "</span><b>" + di.num + "</b></header>" +
+        items.map(function (b) {
+          var extra = b.estado === "terminada" && b.ganador ? "<span>Ganó " + esc(b.ganador) + "</span>"
+            : isOpen(b) ? '<a href="index.html#inscripcion">Cupo libre · Inscribirme</a>'
+            : b.estado === "por_confirmar" ? "<span>Por confirmar</span>" : "";
+          return '<div class="cal-item"><div class="top"><span>' + hora12(b.hora) + '</span><i class="dot st-' + esc(b.estado) + '" aria-hidden="true"></i></div>' +
+            "<b>" + esc(b.creador1) + "</b><em>vs</em><b>" + esc(b.creador2 || "Tu lugar") + "</b>" + extra + "</div>";
+        }).join("") + "</section>";
+    }
+    grid.innerHTML = html;
+  }
+  function setupCalendar() {
+    if (!document.getElementById("cal-grid")) return;
+    document.getElementById("cal-prev").addEventListener("click", function () { cal.start = addDays(cal.start, -7); renderCalendar(); });
+    document.getElementById("cal-next").addEventListener("click", function () { cal.start = addDays(cal.start, 7); renderCalendar(); });
+    document.getElementById("cal-today").addEventListener("click", function () { cal.start = weekStart(todayStr()); renderCalendar(); });
+  }
+
+  // ---------- inicio ----------
+  document.addEventListener("DOMContentLoaded", function () {
+    var z = document.querySelectorAll("[data-zona]");
+    for (var k = 0; k < z.length; k++) z[k].textContent = CFG.ZONA_NOMBRE || "";
+    var demo = document.getElementById("demo-banner");
+    if (demo) demo.hidden = !DEMO;
+    setupHome(); setupForm(); setupCalendar();
+    refresh();
+    setInterval(refresh, 60000);
+  });
+})();
