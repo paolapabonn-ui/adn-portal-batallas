@@ -509,3 +509,24 @@ html{scroll-padding-top:96px}
 .rv-write .rv-ink{display:inline-block;clip-path:inset(-20% 100% -20% 0)}
 .rv-dot{position:absolute;top:52%;left:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--red);box-shadow:0 0 0 9px rgba(225,38,45,.25);opacity:0;pointer-events:none;transition:opacity .2s}
 [data-reveal-text] .rv-ch{color:#C4C7D2}
+.hp{position:absolute!important;left:-9999px!important;width:1px;height:1px;overflow:hidden}
+/* ---- menú en celular: logo y enlaces en una sola línea ---- */
+@media (max-width:640px){
+  .site-header{flex-wrap:nowrap;gap:8px;padding-top:10px;padding-bottom:10px}
+  .site-header .logo-pill{padding:4px 8px;border-radius:12px;flex:none}
+  .site-header .logo-pill img,.site-header.hdr-fixed.scrolled .logo-pill img{height:34px}
+  .site-header .nav{flex:1 1 auto;flex-wrap:nowrap;justify-content:flex-end;gap:0;min-width:0}
+  .site-header .nav a{padding:8px 9px;font-size:13.5px;white-space:nowrap}
+  .site-header>.btn{display:none}
+  .site-header.hdr-fixed.scrolled{padding-top:8px;padding-bottom:8px}
+  /* VS de choque con espacio entre las fotos */
+  .hero-fight{gap:4px}
+  .hero-fight .avatar.lg{width:96px;height:96px}
+  .vs-fx{width:84px;flex:none}
+  .vs-fx .vs-clash{font-size:46px;letter-spacing:-3px}
+  .fname b{font-size:20px}
+}
+@media (max-width:360px){
+  .site-header .nav a{padding:8px 6px;font-size:12.5px}
+  .site-header .logo-pill img,.site-header.hdr-fixed.scrolled .logo-pill img{height:30px}
+}
