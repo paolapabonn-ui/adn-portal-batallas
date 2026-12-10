@@ -556,3 +556,30 @@ html{scroll-padding-top:96px}
   .lv-sel:focus-within{border-color:var(--blue)}
   .lv-count{font-size:13px;font-weight:600;color:#4A5070}
 }
+
+/* ---- rendimiento de la tarjeta: animaciones solo con transform/opacity ---- */
+#hero-card{-webkit-backdrop-filter:none;backdrop-filter:none;contain:paint}
+.aura>i{box-shadow:none!important;background:var(--c);animation-name:auraT;will-change:transform,opacity}
+@keyframes auraT{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.5);opacity:0}}
+.vs-fx .vv,.vs-fx .vsx,.vs-fx .vs-flash,.vs-fx .vs-ring,.vs-fx .spk{will-change:transform,opacity}
+.power{background:linear-gradient(90deg,#FF6E78,#C4202A)}
+.power .pr{display:none}
+.power .pb{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left center;transform:scaleX(.5);animation-name:pushT;will-change:transform}
+@keyframes pushT{0%,100%{transform:scaleX(.45)}50%{transform:scaleX(.55)}}
+.power .spk-run{position:absolute;inset:0;animation:pushsT 3.2s ease-in-out infinite;will-change:transform}
+.power .spk-run .spark{animation:none}
+@keyframes pushsT{0%,100%{transform:translateX(-5%)}50%{transform:translateX(5%)}}
+@media (prefers-reduced-motion:reduce){.power .spk-run{animation:none}}
+
+/* ---- panel del formulario "Pulso ADN" ---- */
+.sx-side .side-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sx-side.has-fx::before{display:none}
+.sx-side .sx-logo{position:relative;overflow:hidden;animation:sxFlo 4s ease-in-out infinite}
+.sx-side .sx-logo::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:sxShine 3.5s ease-in-out infinite}
+@keyframes sxFlo{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes sxShine{0%,55%{left:-60%}85%,100%{left:130%}}
+.sx-side h2 span{background:linear-gradient(90deg,#FFD93D,#FFF3B0,#FFD93D);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sxSh 3s linear infinite}
+@keyframes sxSh{to{background-position:-200% 0}}
+.sx-side .sx-btn{animation:sxPulse 2.2s infinite}
+@keyframes sxPulse{0%{box-shadow:0 0 0 0 rgba(255,74,82,.7)}70%{box-shadow:0 0 0 16px rgba(255,74,82,0)}100%{box-shadow:0 0 0 0 rgba(255,74,82,0)}}
+@media (prefers-reduced-motion:reduce){.sx-side .sx-logo,.sx-side .sx-logo::after,.sx-side h2 span,.sx-side .sx-btn{animation:none}.sx-side h2 span{color:var(--yellow);background:none}}

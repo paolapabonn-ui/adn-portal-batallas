@@ -188,7 +188,7 @@
       '<div class="vs-row hero-fight"><div class="fighter">' + '<div class="aura blue"><i></i><i></i>' + avatarLink(b.creador1, av(b.creador1, b.foto1, "lg blue")) + "</div>" + fname(b.creador1, b.nombre1, "nb") + "</div>" +
       '<div class="vs-mark vs-fx" aria-hidden="true"><i class="vs-ring"></i><i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i><i class="spk s4"></i><i class="spk s5"></i><i class="spk s6"></i><b class="vs-clash"><span class="vv">V</span><span class="vsx">S</span></b><i class="vs-flash"></i></div>' +
       '<div class="fighter">' + right + "</div></div>" +
-      '<div class="power" aria-hidden="true"><div class="pb"></div><div class="pr"></div><i class="spark"></i></div>' +
+      '<div class="power" aria-hidden="true"><div class="pb"></div><div class="pr"></div><i class="spk-run"><i class="spark"></i></i></div>' +
       (isLive ? '<div class="info-strip" id="hero-time"></div>' : '<div class="timer" id="hero-time"></div>') +
       paisesHtml(b) +
       '<div class="row-btns">' + main + others + "</div>";
