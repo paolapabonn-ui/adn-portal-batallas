@@ -3,14 +3,14 @@
 // Además, puntitos de colores flotan hacia arriba todo el tiempo.
 (function () {
   "use strict";
-  document.addEventListener("DOMContentLoaded", function () {
-    var hero = document.querySelector(".hero");
-    var cv = document.getElementById("hero-fx");
+  // soft = versión suave (para el pie de página): menos puntos, más transparentes y sin hebras de ADN grandes.
+  function initFx(hero, cv, soft) {
     if (!hero || !cv || !cv.getContext) return;
     var ctx = cv.getContext("2d");
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var W = 0, H = 0, dpr = 1, GAP = 28, ripples = [], last = 0, running = false, visible = true;
     hero.classList.add("has-fx");
+    var light = soft;
 
     function size() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -18,7 +18,7 @@
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       fillMotes();
-      STR_MAX = W < 700 ? 3 : 7;
+      STR_MAX = soft ? (W < 700 ? 1 : 3) : (W < 700 ? 3 : 7);
       if (!strands.length) for (var q = 0; q < Math.ceil(STR_MAX / 2); q++) strands.push(strand(true));
       draw();
     }
@@ -41,7 +41,7 @@
         c: r < 0.45 ? [255, 217, 61] : r < 0.75 ? [143, 176, 255] : [255, 110, 120], o: 0.3 + Math.random() * 0.55 };
     }
     function fillMotes() {
-      var n = Math.round(Math.min(70, Math.max(24, W * H / 16000)));
+      var n = soft ? Math.round(Math.min(26, Math.max(10, W * H / 14000))) : Math.round(Math.min(70, Math.max(24, W * H / 16000)));
       while (motes.length < n) motes.push(mote(true));
       if (motes.length > n) motes.length = n;
     }
@@ -94,7 +94,7 @@
               dx += ex / d * s * 10; dy += ey / d * s * 10; if (s > glow) glow = s;
             }
           }
-          var c = tint(x), a = 0.3 + glow * 0.7, rad = 1.4 + glow * 2.6;
+          var c = tint(x), a = (soft ? 0.14 : 0.3) + glow * 0.7, rad = (soft ? 1.1 : 1.4) + glow * 2.6;
           ctx.fillStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + a.toFixed(3) + ")";
           if (glow > 0.15) { ctx.shadowColor = "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0.9)"; ctx.shadowBlur = 10 * glow; } else ctx.shadowBlur = 0;
           ctx.beginPath(); ctx.arc(x + dx, y + dy, rad, 0, 6.283); ctx.fill();
@@ -136,8 +136,21 @@
     if ("ResizeObserver" in window) new ResizeObserver(size).observe(hero); else window.addEventListener("resize", size);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) start(); });
     size(); start();
-    // ondas de bienvenida
-    setTimeout(function () { add(W * 0.25, H * 0.55, true); }, 500);
-    setTimeout(function () { add(W * 0.8, H * 0.45, true); }, 1400);
+    if (!soft) {
+      // ondas de bienvenida
+      setTimeout(function () { add(W * 0.25, H * 0.55, true); }, 500);
+      setTimeout(function () { add(W * 0.8, H * 0.45, true); }, 1400);
+    }
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    initFx(document.querySelector(".hero"), document.getElementById("hero-fx"), false);
+    // pie de página: mismo efecto, más suave
+    var foot = document.querySelector(".site-footer");
+    if (foot) {
+      var c = document.createElement("canvas");
+      c.className = "foot-fx"; c.setAttribute("aria-hidden", "true");
+      foot.insertBefore(c, foot.firstChild);
+      initFx(foot, c, true);
+    }
   });
 })();

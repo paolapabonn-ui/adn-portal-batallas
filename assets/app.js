@@ -68,7 +68,7 @@
   // Avatar: foto si hay, si no iniciales.
   function av(u, foto, cls) {
     return foto
-      ? '<div class="avatar ' + cls + ' has-foto"><img src="' + esc(foto) + '" alt="' + esc(u) + '" loading="lazy" onerror="this.remove()"><b>' + esc(initials(u)) + "</b></div>"
+      ? '<div class="avatar ' + cls + ' has-foto"><img src="' + esc(foto) + '" alt="' + esc(u) + '" loading="lazy"><b>' + esc(initials(u)) + "</b></div>"
       : '<div class="avatar ' + cls + '">' + esc(initials(u)) + "</div>";
   }
   function ttUser(u) { u = String(u || "").trim().replace(/^@/, ""); return /^[A-Za-z0-9._]{2,30}$/.test(u) ? u : ""; }
@@ -273,6 +273,8 @@
     });
     // La destacada va primero y mostramos pocas (las más próximas); con búsqueda o día se muestran todas.
     state.list.sort(function (x, y) { return (y.destacada ? 1 : 0) - (x.destacada ? 1 : 0); });
+    var cnt = document.getElementById("lv-count");
+    if (cnt) cnt.textContent = state.list.length === 1 ? "1 batalla" : state.list.length + " batallas";
     if (!q && !state.dia && state.list.length > 6) state.list = state.list.slice(0, 6);
     state.i = 0;
     renderCarousel();
@@ -452,6 +454,19 @@
       html += '<button class="chip chip-sm" type="button" data-nivel="' + n.nivel + '" aria-pressed="' + (state.nivel === n.nivel) + '">' + esc(n.nombre) + "</button>";
     });
     box.innerHTML = html;
+    // selector de nivel para celular (misma lógica que los botones)
+    var sel = document.getElementById("lv-select");
+    if (sel) {
+      sel.innerHTML = '<option value="0">Todos</option>' + state.niveles.map(function (n) { return '<option value="' + n.nivel + '">' + esc(n.nombre) + "</option>"; }).join("");
+      sel.value = String(state.nivel || 0);
+      if (!sel.dataset.bound) {
+        sel.dataset.bound = "1";
+        sel.addEventListener("change", function () {
+          var b = document.querySelector('#level-chips [data-nivel="' + sel.value + '"]');
+          if (b) b.click();
+        });
+      }
+    }
   }
 
   var lookupTimer = null;
@@ -611,14 +626,14 @@
       return "";
     }
     window.ADNFormStep2 = function () { form.scrollIntoView({ behavior: "smooth", block: "center" }); };
-    var btn = document.getElementById("wz-send"), btnHtml = btn.innerHTML;
+    var btn = document.getElementById("wz-send"), btnHtml = btn.innerHTML, formT0 = Date.now();
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var er = check(); if (er) return show(er, false);
       var v = vals(), m = v.m, fecha = v.fecha, hora = v.hora;
       if (DEMO) return show("Modo demostración: el portal aún no está conectado a Google Sheets, así que esta inscripción no se guardó.", false);
       btn.disabled = true; btn.textContent = "Enviando…";
-      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", modo: m, id: v.id, fecha: fecha, hora: hora, usuario: v.usuario, whatsapp: v.wa, link: v.link, nivel: v.nivel, potenciadores: v.pot }) })
+      fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "inscribir", web: form.web ? form.web.value : "", t: Date.now() - formT0, modo: m, id: v.id, fecha: fecha, hora: hora, usuario: v.usuario, whatsapp: v.wa, link: v.link, nivel: v.nivel, potenciadores: v.pot }) })
         .then(function (r) { return r.json(); })
         .then(function (j) {
           if (j.ok) {
@@ -853,6 +868,11 @@
     function chk() { var show = window.scrollY > Math.min(250, window.innerHeight * 0.4); if (b.hidden === show) { b.hidden = !show; } }
     window.addEventListener("scroll", chk, { passive: true }); chk();
   }
+
+  // Si una foto no carga, se quita y quedan las iniciales (sin código dentro del HTML).
+  document.addEventListener("error", function (e) {
+    var t = e.target; if (t && t.tagName === "IMG" && t.parentNode && t.parentNode.classList && t.parentNode.classList.contains("has-foto")) t.remove();
+  }, true);
 
   // ---------- inicio ----------
   document.addEventListener("DOMContentLoaded", function () {

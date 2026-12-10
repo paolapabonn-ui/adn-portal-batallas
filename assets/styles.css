@@ -538,3 +538,21 @@ html{scroll-padding-top:96px}
   .stat b{font-size:28px;justify-content:center;gap:6px}
   .stat > span{font-size:11.5px;line-height:1.25;margin-top:2px}
 }
+/* ---- efecto suave en el pie de página ---- */
+.site-footer{position:relative;overflow:hidden}
+.site-footer>.foot-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.site-footer>*:not(.foot-fx){position:relative;z-index:1}
+
+/* ---- filtros en celular: estado en 4 botones fijos + selector de nivel ---- */
+.lv-mobile{display:none}
+@media (max-width:640px){
+  .section-head .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;width:100%;background:#fff;border:2px solid var(--line);border-radius:16px;padding:4px}
+  .section-head .chips .chip{height:40px;padding:0 4px;border:0;border-radius:12px;font-size:13px;white-space:nowrap}
+  .level-chips{display:none}
+  .lv-mobile{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 14px}
+  .lv-sel{position:relative;display:inline-flex;align-items:center;gap:4px;height:42px;padding:0 14px 0 16px;border:2px solid var(--line);border-radius:99px;background:#fff;color:var(--navy);font-size:14px;font-weight:600}
+  .lv-sel select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:800 14px Inter,sans-serif;color:var(--navy);padding:0 20px 0 0;margin-right:-16px;cursor:pointer;outline:none}
+  .lv-sel svg{pointer-events:none}
+  .lv-sel:focus-within{border-color:var(--blue)}
+  .lv-count{font-size:13px;font-weight:600;color:#4A5070}
+}
