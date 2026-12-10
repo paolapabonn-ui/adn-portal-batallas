@@ -1,5 +1,21 @@
 // Pantalla de carga de ADN: letras A·D·N y hélices de ADN que giran.
 // Se cierra cuando la página llama a ADNLoader.done() (o a los 8 s como máximo).
+// Al recargar, la página siempre empieza arriba (el navegador no recuerda dónde estabas).
+(function () {
+  try {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+    var nav = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+    var recarga = nav ? nav.type === "reload" || nav.type === "back_forward" : false;
+    // si se recarga con #inscripcion u otra marca en la dirección, se quita para no saltar abajo
+    if (recarga && location.hash) history.replaceState(null, "", location.pathname + location.search);
+    var arriba = function () { if (!location.hash) window.scrollTo(0, 0); };
+    arriba();
+    document.addEventListener("DOMContentLoaded", arriba);
+    window.addEventListener("load", function () { arriba(); setTimeout(arriba, 0); });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) arriba(); });
+  } catch (x) {}
+})();
+
 (function () {
   "use strict";
   var el = document.getElementById("adn-loader");
