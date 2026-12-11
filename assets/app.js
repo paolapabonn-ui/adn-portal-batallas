@@ -131,10 +131,10 @@
 
   // ---------- portada ----------
   var state = { all: [], list: [], i: 0, timer: null, filter: "todas", q: "", dia: "", nivel: 0, miNivel: 0, tol: 0,
-    niveles: [1, 2, 3, 4, 5, 6].map(function (n) { return { nivel: n, nombre: "Nivel " + n }; }) };
+    niveles: [[1, "Liga D"], [2, "Liga C"], [3, "Liga B"], [4, "Liga A"]].map(function (n) { return { nivel: n[0], nombre: n[1] }; }) };
   function nivelNombre(n) {
     for (var k = 0; k < state.niveles.length; k++) if (state.niveles[k].nivel === n) return state.niveles[k].nombre;
-    return n ? "Nivel " + n : "";
+    return n ? "Liga " + n : "";
   }
   function nivelTag(b, cls) { return b.nivel ? '<span class="lvl ' + (cls || "") + '">' + esc(nivelNombre(b.nivel)) + "</span>" : ""; }
   function compatible(b) {
@@ -356,13 +356,13 @@
       var prev = sel.value;
       var open = upcoming(state.all).filter(isOpen).filter(function (b) { return state.miNivel ? compatible(b) : !state.miUsuario || b.creador1.toLowerCase() !== state.miUsuario; });
       sel.innerHTML = '<option value="nueva">No, propongo mi fecha y hora</option>' + (open.length
-        ? '<optgroup label="Batallas con cupo' + (state.miNivel ? " de tu nivel" : "") + '">' + open.map(function (b) {
+        ? '<optgroup label="Batallas con cupo' + (state.miNivel ? " de tu liga" : "") + '">' + open.map(function (b) {
             var di = dayInfo(b.fecha);
             return '<option value="' + esc(b.id) + '">Sí, vs ' + esc(b.creador1) + " · " + di.num + " " + di.mes.toLowerCase() + " · " + hora12(b.hora) + (!state.miNivel && b.nivel ? " · " + esc(nivelNombre(b.nivel)) : "") + "</option>";
           }).join("") + "</optgroup>"
-        : '<option value="" disabled>No hay batallas con cupo' + (state.miNivel ? " de tu nivel" : "") + " ahora</option>");
+        : '<option value="" disabled>No hay batallas con cupo' + (state.miNivel ? " de tu liga" : "") + " ahora</option>");
       var hint = document.getElementById("f-bat-hint");
-      if (hint) hint.textContent = open.length ? "Hay " + open.length + (open.length === 1 ? " batalla con cupo" : " batallas con cupo") + (state.miNivel ? " para tu nivel" : "") + ". Elige una o propón tu fecha." : "No hay cupos abiertos ahora: propón tu fecha y hora.";
+      if (hint) hint.textContent = open.length ? "Hay " + open.length + (open.length === 1 ? " batalla con cupo" : " batallas con cupo") + (state.miNivel ? " para tu liga" : "") + ". Elige una o propón tu fecha." : "No hay cupos abiertos ahora: propón tu fecha y hora.";
       if (prev && sel.querySelector('option[value="' + prev.replace(/"/g, "") + '"]')) sel.value = prev;
       if (window.ADNSyncBatalla) window.ADNSyncBatalla();
     }
@@ -440,7 +440,7 @@
     var s = document.getElementById("f-nivel-sel");
     if (!s) return;
     var v = s.value;
-    s.innerHTML = '<option value="">Elige tu nivel</option>' + state.niveles.map(function (n) {
+    s.innerHTML = '<option value="">Elige tu liga</option>' + state.niveles.map(function (n) {
       return '<option value="' + n.nivel + '">' + esc(n.nombre) + "</option>";
     }).join("");
     s.value = v;
@@ -449,7 +449,7 @@
   function renderLevelChips() {
     var box = document.getElementById("level-chips");
     if (!box) return;
-    var html = '<button class="chip chip-sm" type="button" data-nivel="0" aria-pressed="' + (state.nivel === 0) + '">Todos los niveles</button>';
+    var html = '<button class="chip chip-sm" type="button" data-nivel="0" aria-pressed="' + (state.nivel === 0) + '">Todas las ligas</button>';
     state.niveles.forEach(function (n) {
       html += '<button class="chip chip-sm" type="button" data-nivel="' + n.nivel + '" aria-pressed="' + (state.nivel === n.nivel) + '">' + esc(n.nombre) + "</button>";
     });
@@ -476,7 +476,7 @@
     usuario = usuario.trim().toLowerCase();
     if (usuario && usuario[0] !== "@") usuario = "@" + usuario;
     if (!/^@[a-z0-9._]{2,30}$/.test(usuario)) { state.miUsuario = ""; state.nivelRegistrado = 0; out.hidden = true; fillSelects(); return; }
-    out.hidden = false; out.className = "lvl-info"; out.textContent = "Buscando tu nivel…";
+    out.hidden = false; out.className = "lvl-info"; out.textContent = "Buscando tu liga…";
     var done = function (nivel) {
       state.miUsuario = usuario;
       var sel = document.getElementById("f-nivel-sel");
@@ -484,7 +484,7 @@
         state.miNivel = nivel; state.nivelRegistrado = nivel;
         if (sel) { sel.value = String(nivel); fillNivelSelect(); }
         out.className = "lvl-info ok";
-        out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(nivel)) + "</b>. Te mostramos solo batallas de tu nivel.";
+        out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(nivel)) + "</b>. Te mostramos solo batallas de tu liga.";
       } else {
         state.nivelRegistrado = 0;
         state.miNivel = sel && sel.value ? parseInt(sel.value, 10) : 0;
@@ -496,7 +496,7 @@
     fetch(API + (API.indexOf("?") > -1 ? "&" : "?") + "action=creador&usuario=" + encodeURIComponent(usuario) + "&t=" + Date.now(), { cache: "no-store" })
       .then(function (r) { return r.json(); })
       .then(function (j) { done(j.ok ? parseInt(j.nivel, 10) : 0); })
-      .catch(function () { out.className = "lvl-info err"; out.textContent = "No pudimos revisar tu nivel. Intenta de nuevo."; });
+      .catch(function () { out.className = "lvl-info err"; out.textContent = "No pudimos revisar tu liga. Intenta de nuevo."; });
   }
 
   function setupForm() {
@@ -591,10 +591,10 @@
       var out = document.getElementById("f-nivel");
       if (state.nivelRegistrado && state.miNivel && state.miNivel !== state.nivelRegistrado) {
         out.hidden = false; out.className = "lvl-info err";
-        out.innerHTML = "Según ADN tu nivel es <b>" + esc(nivelNombre(state.nivelRegistrado)) + "</b>. Si crees que es un error, habla con tu agente.";
+        out.innerHTML = "Según ADN tu liga es <b>" + esc(nivelNombre(state.nivelRegistrado)) + "</b>. Si crees que es un error, habla con tu agente.";
       } else if (state.nivelRegistrado) {
         out.hidden = false; out.className = "lvl-info ok";
-        out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(state.nivelRegistrado)) + "</b>. Te mostramos solo batallas de tu nivel.";
+        out.innerHTML = "Según ADN estás en <b>" + esc(nivelNombre(state.nivelRegistrado)) + "</b>. Te mostramos solo batallas de tu liga.";
       }
       fillSelects();
     });
@@ -615,8 +615,8 @@
       var v = vals();
       if (!/^@[A-Za-z0-9._]{2,30}$/.test(v.usuario)) return "Escribe tu usuario de TikTok, por ejemplo tu.usuario.";
       if (v.wa.replace(/\D/g, "").length < 8) return "Escribe un número de WhatsApp válido, con código de país.";
-      if (!v.nivel) return "Elige tu nivel.";
-      if (state.nivelRegistrado && v.nivel !== state.nivelRegistrado) return "Según ADN tu nivel es " + nivelNombre(state.nivelRegistrado) + ". Elige ese nivel.";
+      if (!v.nivel) return "Elige tu liga.";
+      if (state.nivelRegistrado && v.nivel !== state.nivelRegistrado) return "Según ADN tu liga es " + nivelNombre(state.nivelRegistrado) + ". Elige esa liga.";
       if (v.m === "nueva") {
         if (!v.fecha || v.fecha < todayStr()) return "Elige una fecha de hoy en adelante.";
         if (!v.hora) return "Elige la hora de la batalla.";
@@ -676,7 +676,7 @@
       else if (t.hasAttribute("data-pick")) {
         var s = document.getElementById("f-batalla");
         if (window.ADNFormStep2) window.ADNFormStep2();
-        if (s) { s.value = t.getAttribute("data-pick"); if (window.ADNSyncBatalla) window.ADNSyncBatalla(); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = state.miNivel ? "Esa batalla no es de tu nivel. Elige una de la lista." : "Primero elige tu nivel; luego te mostramos las batallas de tu nivel."; } }
+        if (s) { s.value = t.getAttribute("data-pick"); if (window.ADNSyncBatalla) window.ADNSyncBatalla(); if (s.value !== t.getAttribute("data-pick")) { var m = document.getElementById("f-msg"); m.hidden = false; m.className = "msg err"; m.textContent = state.miNivel ? "Esa batalla no es de tu liga. Elige una de la lista." : "Primero elige tu nivel; luego te mostramos las batallas de tu liga."; } }
       }
       else if (t.hasAttribute("data-filter") || t.hasAttribute("data-filter-go")) {
         state.filter = t.getAttribute("data-filter") || t.getAttribute("data-filter-go");
